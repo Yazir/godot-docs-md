@@ -23,12 +23,12 @@
 <h2 id="shooting-example">Shooting example</h2>
 <p>Consider a player character that can rotate and shoot towards the mouse. Every time the mouse button is clicked, we create an instance of the bullet at the player's location. See <code>doc_instancing</code> for details.</p>
 <p>We'll use an <code>Area2D</code> for the bullet, which moves in a straight line at a given velocity:</p>
-<pre class="gdscript"><code>extends Area2D
-
-var velocity = Vector2.ZERO
-
-func _physics_process(delta):
-    position += velocity * delta</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Area2D</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> velocity <span class="op">=</span> Vector2.ZERO</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_physics_process</span>(delta):</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    position <span class="op">+=</span> velocity <span class="op">*</span> delta</span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> Bullet <span class="op">:</span> Area2D</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    Vector2 Velocity <span class="op">=</span> <span class="kw">new</span> <span class="fu">Vector2</span><span class="op">();</span></span>
@@ -41,26 +41,26 @@ func _physics_process(delta):
 <p>However, if the bullets are added as children of the player, then they will remain "attached" to the player as it rotates:</p>
 <p>Instead, we need the bullets to be independent of the player's movement - once fired, they should continue traveling in a straight line and the player can no longer affect them. Instead of being added to the scene tree as a child of the player, it makes more sense to add the bullet as a child of the "main" game scene, which may be the player's parent or even further up the tree.</p>
 <p>You could do this by adding the bullet to the main scene directly:</p>
-<pre class="gdscript"><code>var bullet_instance = Bullet.instance()
-get_parent().add_child(bullet_instance)</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> bullet_instance <span class="op">=</span> Bullet.<span class="fu">instance</span>()</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">get_parent</span>().<span class="fu">add_child</span>(bullet_instance)</span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>Node bulletInstance <span class="op">=</span> Bullet<span class="op">.</span><span class="fu">Instance</span><span class="op">();</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">GetParent</span><span class="op">().</span><span class="fu">AddChild</span><span class="op">(</span>bulletInstance<span class="op">);</span></span></code></pre></div>
 <p>However, this will lead to a different problem. Now if you try to test your "Player" scene independently, it will crash on shooting, because there is no parent node to access. This makes it a lot harder to test your player code independently and also means that if you decide to change your main scene's node structure, the player's parent may no longer be the appropriate node to receive the bullets.</p>
 <p>The solution to this is to use a signal to "emit" the bullets from the player. The player then has no need to "know" what happens to the bullets after that -whatever node is connected to the signal can "receive" the bullets and take the appropriate action to spawn them.</p>
 <p>Here is the code for the player using signals to emit the bullet:</p>
-<pre class="gdscript"><code>extends Sprite
-
-signal shoot(bullet, direction, location)
-
-var Bullet = preload(&quot;res://Bullet.tscn&quot;)
-
-func _input(event):
-    if event is InputEventMouseButton:
-        if event.button_index == BUTTON_LEFT and event.pressed:
-            emit_signal(&quot;shoot&quot;, Bullet, rotation, position)
-
-func _process(delta):
-    look_at(get_global_mouse_position())</code></pre>
+<div class="sourceCode" id="cb5"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Sprite</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">signal</span> <span class="fu">shoot</span>(bullet, direction, location)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> Bullet <span class="op">=</span> <span class="pp">preload</span>(<span class="st">&quot;res://Bullet.tscn&quot;</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_input</span>(event):</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> event <span class="kw">is</span> InputEventMouseButton:</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> event.button_index <span class="op">==</span> BUTTON_LEFT <span class="kw">and</span> event.pressed:</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>            <span class="fu">emit_signal</span>(<span class="st">&quot;shoot&quot;</span>, Bullet, rotation, position)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_process</span>(delta):</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">look_at</span>(<span class="fu">get_global_mouse_position</span>())</span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> Player <span class="op">:</span> Sprite</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">[</span>Signal<span class="op">]</span></span>
@@ -85,12 +85,12 @@ func _process(delta):
 <span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
 <span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>In the main scene, we then connect the player's signal (it will appear in the "Node" tab).</p>
-<pre class="gdscript"><code>func _on_Player_shoot(Bullet, direction, location):
-    var b = Bullet.instance()
-    add_child(b)
-    b.rotation = direction
-    b.position = location
-    b.velocity = b.velocity.rotated(direction)</code></pre>
+<div class="sourceCode" id="cb7"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_Player_shoot</span>(Bullet, direction, location):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> b <span class="op">=</span> Bullet.<span class="fu">instance</span>()</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">add_child</span>(b)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    b.rotation <span class="op">=</span> direction</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    b.position <span class="op">=</span> location</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    b.velocity <span class="op">=</span> b.velocity.<span class="fu">rotated</span>(direction)</span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">void</span> <span class="fu">_on_Player_Shoot</span><span class="op">(</span>PackedScene bullet<span class="op">,</span> Vector2 direction<span class="op">,</span> Vector2 location<span class="op">)</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">var</span> bulletInstance <span class="op">=</span> <span class="op">(</span>Bullet<span class="op">)</span>bullet<span class="op">.</span><span class="fu">Instance</span><span class="op">();</span></span>

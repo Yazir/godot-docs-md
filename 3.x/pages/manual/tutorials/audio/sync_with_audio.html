@@ -36,24 +36,24 @@
 <p>This delay can't be avoided but it can be estimated by calling ref.</p>
 <p>The output latency (what happens after the mix) can also be estimated by calling ref.</p>
 <p>Add these two and it's possible to guess almost exactly when sound or music will begin playing in the speakers during <em>_process()</em>:</p>
-<pre class="gdscript"><code>var time_begin
-var time_delay
-
-
-func _ready():
-    time_begin = OS.get_ticks_usec()
-    time_delay = AudioServer.get_time_to_next_mix() + AudioServer.get_output_latency()
-    $Player.play()
-
-
-func _process(delta):
-    # Obtain from ticks.
-    var time = (OS.get_ticks_usec() - time_begin) / 1000000.0
-    # Compensate for latency.
-    time -= time_delay
-    # May be below 0 (did not begin yet).
-    time = max(0, time)
-    print(&quot;Time is: &quot;, time)</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> time_begin</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> time_delay</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    time_begin <span class="op">=</span> OS.<span class="fu">get_ticks_usec</span>()</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    time_delay <span class="op">=</span> AudioServer.<span class="fu">get_time_to_next_mix</span>() <span class="op">+</span> AudioServer.<span class="fu">get_output_latency</span>()</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">$Player</span>.<span class="fu">play</span>()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_process</span>(delta):</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Obtain from ticks.</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> time <span class="op">=</span> (OS.<span class="fu">get_ticks_usec</span>() <span class="op">-</span> time_begin) <span class="op">/</span> <span class="fl">1000000.0</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Compensate for latency.</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    time <span class="op">-=</span> time_delay</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># May be below 0 (did not begin yet).</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    time <span class="op">=</span> <span class="bu">max</span>(<span class="dv">0</span>, time)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">&quot;Time is: &quot;</span>, time)</span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">double</span> _timeBegin<span class="op">;</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">double</span> _timeDelay<span class="op">;</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -76,22 +76,22 @@ func _process(delta):
 <p>Using ref to obtain the current position for the song sounds ideal, but it's not that useful as-is. This value will increment in chunks (every time the audio callback mixed a block of sound), so many calls can return the same value. Added to this, the value will be out of sync with the speakers too because of the previously mentioned reasons.</p>
 <p>To compensate for the "chunked" output, there is a function that can help: ref.</p>
 <p>Adding the return value from this function to <em>get_playback_position()</em> increases precision:</p>
-<pre class="gdscript"><code>var time = $Player.get_playback_position() + AudioServer.get_time_since_last_mix()</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> time <span class="op">=</span> <span class="va">$Player</span>.<span class="fu">get_playback_position</span>() <span class="op">+</span> AudioServer.<span class="fu">get_time_since_last_mix</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> time <span class="op">=</span> GetNode<span class="op">&lt;</span>AudioStreamPlayer<span class="op">&gt;(</span><span class="st">&quot;Player&quot;</span><span class="op">).</span><span class="fu">GetPlaybackPosition</span><span class="op">()</span> <span class="op">+</span> AudioServer<span class="op">.</span><span class="fu">GetTimeSinceLastMix</span><span class="op">();</span></span></code></pre></div>
 <p>To increase precision, subtract the latency information (how much it takes for the audio to be heard after it was mixed):</p>
-<pre class="gdscript"><code>var time = $Player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()</code></pre>
+<div class="sourceCode" id="cb5"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> time <span class="op">=</span> <span class="va">$Player</span>.<span class="fu">get_playback_position</span>() <span class="op">+</span> AudioServer.<span class="fu">get_time_since_last_mix</span>() <span class="op">-</span> AudioServer.<span class="fu">get_output_latency</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> time <span class="op">=</span> GetNode<span class="op">&lt;</span>AudioStreamPlayer<span class="op">&gt;(</span><span class="st">&quot;Player&quot;</span><span class="op">).</span><span class="fu">GetPlaybackPosition</span><span class="op">()</span> <span class="op">+</span> AudioServer<span class="op">.</span><span class="fu">GetTimeSinceLastMix</span><span class="op">()</span> <span class="op">-</span> AudioServer<span class="op">.</span><span class="fu">GetOutputLatency</span><span class="op">();</span></span></code></pre></div>
 <p>The result may be a bit jittery due how multiple threads work. Just check that the value is not less than in the previous frame (discard it if so). This is also a less precise approach than the one before, but it will work for songs of any length, or synchronizing anything (sound effects, as an example) to music.</p>
 <p>Here is the same code as before using this approach:</p>
-<pre class="gdscript"><code>func _ready():
-    $Player.play()
-
-
-func _process(delta):
-    var time = $Player.get_playback_position() + AudioServer.get_time_since_last_mix()
-    # Compensate for output latency.
-    time -= AudioServer.get_output_latency()
-    print(&quot;Time is: &quot;, time)</code></pre>
+<div class="sourceCode" id="cb7"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">$Player</span>.<span class="fu">play</span>()</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_process</span>(delta):</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> time <span class="op">=</span> <span class="va">$Player</span>.<span class="fu">get_playback_position</span>() <span class="op">+</span> AudioServer.<span class="fu">get_time_since_last_mix</span>()</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Compensate for output latency.</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    time <span class="op">-=</span> AudioServer.<span class="fu">get_output_latency</span>()</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">&quot;Time is: &quot;</span>, time)</span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">override</span> <span class="dt">void</span> <span class="fu">_Ready</span><span class="op">()</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    GetNode<span class="op">&lt;</span>AudioStreamPlayer<span class="op">&gt;(</span><span class="st">&quot;Player&quot;</span><span class="op">).</span><span class="fu">Play</span><span class="op">();</span></span>

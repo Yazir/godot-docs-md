@@ -35,19 +35,19 @@
 <p><em>Image: image4</em></p>
 <p>The <em>MobDetector</em> will emit <code>body_entered</code> when a <em>KinematicBody</em> or a <em>RigidBody</em> node enters it. As it only masks the "enemies" physics layers, it will only detect the <em>Mob</em> nodes.</p>
 <p>Code-wise, we're going to do two things: emit a signal we'll later use to end the game and destroy the player. We can wrap these operations in a <code>die()</code> function that helps us put a descriptive label on the code.</p>
-<pre class="gdscript"><code># Emitted when the player was hit by a mob.
-# Put this at the top of the script.
-signal hit
-
-
-# And this function at the bottom.
-func die():
-    emit_signal(&quot;hit&quot;)
-    queue_free()
-
-
-func _on_MobDetector_body_entered(_body):
-    die()</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Emitted when the player was hit by a mob.</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Put this at the top of the script.</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">signal</span> hit</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># And this function at the bottom.</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">die</span>():</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">emit_signal</span>(<span class="st">&quot;hit&quot;</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">queue_free</span>()</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_MobDetector_body_entered</span>(<span class="co">_body</span>):</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">die</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Don&#39;t forget to rebuild the project so the editor knows about the new signal.</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Emitted when the player was hit by a mob.</span></span>
@@ -74,8 +74,8 @@ func _on_MobDetector_body_entered(_body):
 <p>Open <code>Main.tscn</code>, select the <em>Player</em> node, and in the <em>Node</em> dock, connect its <code>hit</code> signal to the <em>Main</em> node.</p>
 <p><em>Image: image5</em></p>
 <p>Get and stop the timer in the <code>_on_Player_hit()</code> function.</p>
-<pre class="gdscript"><code>func _on_Player_hit():
-    $MobTimer.stop()</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_Player_hit</span>():</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">$MobTimer</span>.<span class="fu">stop</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">// We also specified this function name in PascalCase in the editor&#39;s connection window</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">void</span> <span class="fu">OnPlayerHit</span><span class="op">()</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
@@ -87,34 +87,34 @@ func _on_MobDetector_body_entered(_body):
 <h2 id="code-checkpoint">Code checkpoint</h2>
 <p>Here are the complete scripts for the <em>Main</em>, <em>Mob</em>, and <em>Player</em> nodes, for reference. You can use them to compare and check your code.</p>
 <p>Starting with <code>Main.gd</code>.</p>
-<pre class="gdscript"><code>extends Node
-
-export(PackedScene) var mob_scene
-
-
-func _ready():
-    randomize()
-
-
-func _on_MobTimer_timeout():
-    # Create a new instance of the Mob scene.
-    var mob = mob_scene.instance()
-
-    # Choose a random location on the SpawnPath.
-    var mob_spawn_location = get_node(&quot;SpawnPath/SpawnLocation&quot;)
-    # And give it a random offset.
-    mob_spawn_location.unit_offset = randf()
-
-    # Communicate the spawn location and the player&#39;s location to the mob.
-    var player_position = $Player.transform.origin
-    mob.initialize(mob_spawn_location.translation, player_position)
-
-    # Spawn the mob by adding it to the Main scene.
-    add_child(mob)
-
-
-func _on_Player_hit():
-    $MobTimer.stop()</code></pre>
+<div class="sourceCode" id="cb5"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">export</span>(PackedScene) <span class="kw">var</span> mob_scene</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">randomize</span>()</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_MobTimer_timeout</span>():</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create a new instance of the Mob scene.</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> mob <span class="op">=</span> mob_scene.<span class="fu">instance</span>()</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Choose a random location on the SpawnPath.</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> mob_spawn_location <span class="op">=</span> <span class="fu">get_node</span>(<span class="st">&quot;SpawnPath/SpawnLocation&quot;</span>)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># And give it a random offset.</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    mob_spawn_location.unit_offset <span class="op">=</span> <span class="bu">randf</span>()</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Communicate the spawn location and the player&#39;s location to the mob.</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> player_position <span class="op">=</span> <span class="va">$Player</span>.transform.origin</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    mob.<span class="fu">initialize</span>(mob_spawn_location.translation, player_position)</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Spawn the mob by adding it to the Main scene.</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    <span class="fu">add_child</span>(mob)</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_Player_hit</span>():</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>    <span class="va">$MobTimer</span>.<span class="fu">stop</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> Main <span class="op">:</span> Node</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>#pragma warning disable <span class="dv">649</span></span>
@@ -152,39 +152,39 @@ func _on_Player_hit():
 <span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
 <span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Next is <code>Mob.gd</code>.</p>
-<pre class="gdscript"><code>extends KinematicBody
-
-# Emitted when the player jumped on the mob.
-signal squashed
-
-# Minimum speed of the mob in meters per second.
-export var min_speed = 10
-# Maximum speed of the mob in meters per second.
-export var max_speed = 18
-
-var velocity = Vector3.ZERO
-
-
-func _physics_process(_delta):
-    move_and_slide(velocity)
-
-
-func initialize(start_position, player_position):
-    look_at_from_position(start_position, player_position, Vector3.UP)
-    rotate_y(rand_range(-PI / 4, PI / 4))
-
-    var random_speed = rand_range(min_speed, max_speed)
-    velocity = Vector3.FORWARD * random_speed
-    velocity = velocity.rotated(Vector3.UP, rotation.y)
-
-
- func squash():
-    emit_signal(&quot;squashed&quot;)
-    queue_free()
-
-
-func _on_VisibilityNotifier_screen_exited():
-    queue_free()</code></pre>
+<div class="sourceCode" id="cb7"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> KinematicBody</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Emitted when the player jumped on the mob.</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">signal</span> squashed</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Minimum speed of the mob in meters per second.</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">export</span> <span class="kw">var</span> min_speed <span class="op">=</span> <span class="dv">10</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Maximum speed of the mob in meters per second.</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="kw">export</span> <span class="kw">var</span> max_speed <span class="op">=</span> <span class="dv">18</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> velocity <span class="op">=</span> Vector3.ZERO</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_physics_process</span>(<span class="co">_delta</span>):</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">move_and_slide</span>(velocity)</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">initialize</span>(start_position, player_position):</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">look_at_from_position</span>(start_position, player_position, Vector3.UP)</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rotate_y</span>(<span class="bu">rand_range</span>(<span class="op">-</span><span class="cn">PI</span> <span class="op">/</span> <span class="dv">4</span>, <span class="cn">PI</span> <span class="op">/</span> <span class="dv">4</span>))</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> random_speed <span class="op">=</span> <span class="bu">rand_range</span>(min_speed, max_speed)</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    velocity <span class="op">=</span> Vector3.FORWARD <span class="op">*</span> random_speed</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    velocity <span class="op">=</span> velocity.<span class="fu">rotated</span>(Vector3.UP, rotation.y)</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a> <span class="kw">func</span> <span class="fu">squash</span>():</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>    <span class="fu">emit_signal</span>(<span class="st">&quot;squashed&quot;</span>)</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">queue_free</span>()</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_VisibilityNotifier_screen_exited</span>():</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>    <span class="fu">queue_free</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> Mob <span class="op">:</span> KinematicBody</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Emitted when the played jumped on the mob.</span></span>
@@ -227,65 +227,65 @@ func _on_VisibilityNotifier_screen_exited():
 <span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
 <span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Finally, the longest script, <code>Player.gd</code>.</p>
-<pre class="gdscript"><code>extends KinematicBody
-
-# Emitted when a mob hit the player.
-signal hit
-
-# How fast the player moves in meters per second.
-export var speed = 14
-# The downward acceleration when in the air, in meters per second squared.
-export var fall_acceleration = 75
-# Vertical impulse applied to the character upon jumping in meters per second.
-export var jump_impulse = 20
-# Vertical impulse applied to the character upon bouncing over a mob in meters per second.
-export var bounce_impulse = 16
-
-var velocity = Vector3.ZERO
-
-
-func _physics_process(delta):
-    var direction = Vector3.ZERO
-
-    if Input.is_action_pressed(&quot;move_right&quot;):
-        direction.x += 1
-    if Input.is_action_pressed(&quot;move_left&quot;):
-        direction.x -= 1
-    if Input.is_action_pressed(&quot;move_back&quot;):
-        direction.z += 1
-    if Input.is_action_pressed(&quot;move_forward&quot;):
-        direction.z -= 1
-
-    if direction != Vector3.ZERO:
-        direction = direction.normalized()
-        $Pivot.look_at(translation + direction, Vector3.UP)
-
-    velocity.x = direction.x * speed
-    velocity.z = direction.z * speed
-
-    # Jumping.
-    if is_on_floor() and Input.is_action_just_pressed(&quot;jump&quot;):
-        velocity.y += jump_impulse
-
-    velocity.y -= fall_acceleration * delta
-    velocity = move_and_slide(velocity, Vector3.UP)
-
-    for index in range(get_slide_count()):
-        var collision = get_slide_collision(index)
-        if collision.collider.is_in_group(&quot;mob&quot;):
-            var mob = collision.collider
-            if Vector3.UP.dot(collision.normal) &gt; 0.1:
-                mob.squash()
-                velocity.y = bounce_impulse
-
-
-func die():
-    emit_signal(&quot;hit&quot;)
-    queue_free()
-
-
-func _on_MobDetector_body_entered(_body):
-    die()</code></pre>
+<div class="sourceCode" id="cb9"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> KinematicBody</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Emitted when a mob hit the player.</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">signal</span> hit</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="co"># How fast the player moves in meters per second.</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="kw">export</span> <span class="kw">var</span> speed <span class="op">=</span> <span class="dv">14</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="co"># The downward acceleration when in the air, in meters per second squared.</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="kw">export</span> <span class="kw">var</span> fall_acceleration <span class="op">=</span> <span class="dv">75</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Vertical impulse applied to the character upon jumping in meters per second.</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="kw">export</span> <span class="kw">var</span> jump_impulse <span class="op">=</span> <span class="dv">20</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Vertical impulse applied to the character upon bouncing over a mob in meters per second.</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="kw">export</span> <span class="kw">var</span> bounce_impulse <span class="op">=</span> <span class="dv">16</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> velocity <span class="op">=</span> Vector3.ZERO</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_physics_process</span>(delta):</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> direction <span class="op">=</span> Vector3.ZERO</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> Input.<span class="fu">is_action_pressed</span>(<span class="st">&quot;move_right&quot;</span>):</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>        direction.x <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> Input.<span class="fu">is_action_pressed</span>(<span class="st">&quot;move_left&quot;</span>):</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>        direction.x <span class="op">-=</span> <span class="dv">1</span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> Input.<span class="fu">is_action_pressed</span>(<span class="st">&quot;move_back&quot;</span>):</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>        direction.z <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> Input.<span class="fu">is_action_pressed</span>(<span class="st">&quot;move_forward&quot;</span>):</span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>        direction.z <span class="op">-=</span> <span class="dv">1</span></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> direction <span class="op">!=</span> Vector3.ZERO:</span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>        direction <span class="op">=</span> direction.<span class="fu">normalized</span>()</span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>        <span class="va">$Pivot</span>.<span class="fu">look_at</span>(translation <span class="op">+</span> direction, Vector3.UP)</span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>    velocity.x <span class="op">=</span> direction.x <span class="op">*</span> speed</span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a>    velocity.z <span class="op">=</span> direction.z <span class="op">*</span> speed</span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Jumping.</span></span>
+<span id="cb9-38"><a href="#cb9-38" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="fu">is_on_floor</span>() <span class="kw">and</span> Input.<span class="fu">is_action_just_pressed</span>(<span class="st">&quot;jump&quot;</span>):</span>
+<span id="cb9-39"><a href="#cb9-39" aria-hidden="true" tabindex="-1"></a>        velocity.y <span class="op">+=</span> jump_impulse</span>
+<span id="cb9-40"><a href="#cb9-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-41"><a href="#cb9-41" aria-hidden="true" tabindex="-1"></a>    velocity.y <span class="op">-=</span> fall_acceleration <span class="op">*</span> delta</span>
+<span id="cb9-42"><a href="#cb9-42" aria-hidden="true" tabindex="-1"></a>    velocity <span class="op">=</span> <span class="fu">move_and_slide</span>(velocity, Vector3.UP)</span>
+<span id="cb9-43"><a href="#cb9-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-44"><a href="#cb9-44" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> index <span class="kw">in</span> <span class="bu">range</span>(<span class="fu">get_slide_count</span>()):</span>
+<span id="cb9-45"><a href="#cb9-45" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> collision <span class="op">=</span> <span class="fu">get_slide_collision</span>(index)</span>
+<span id="cb9-46"><a href="#cb9-46" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> collision.collider.<span class="fu">is_in_group</span>(<span class="st">&quot;mob&quot;</span>):</span>
+<span id="cb9-47"><a href="#cb9-47" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> mob <span class="op">=</span> collision.collider</span>
+<span id="cb9-48"><a href="#cb9-48" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> Vector3.UP.<span class="fu">dot</span>(collision.normal) <span class="op">&gt;</span> <span class="fl">0.1</span>:</span>
+<span id="cb9-49"><a href="#cb9-49" aria-hidden="true" tabindex="-1"></a>                mob.<span class="fu">squash</span>()</span>
+<span id="cb9-50"><a href="#cb9-50" aria-hidden="true" tabindex="-1"></a>                velocity.y <span class="op">=</span> bounce_impulse</span>
+<span id="cb9-51"><a href="#cb9-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-52"><a href="#cb9-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-53"><a href="#cb9-53" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">die</span>():</span>
+<span id="cb9-54"><a href="#cb9-54" aria-hidden="true" tabindex="-1"></a>    <span class="fu">emit_signal</span>(<span class="st">&quot;hit&quot;</span>)</span>
+<span id="cb9-55"><a href="#cb9-55" aria-hidden="true" tabindex="-1"></a>    <span class="fu">queue_free</span>()</span>
+<span id="cb9-56"><a href="#cb9-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-57"><a href="#cb9-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-58"><a href="#cb9-58" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_MobDetector_body_entered</span>(<span class="co">_body</span>):</span>
+<span id="cb9-59"><a href="#cb9-59" aria-hidden="true" tabindex="-1"></a>    <span class="fu">die</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb10"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> Player <span class="op">:</span> KinematicBody</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Emitted when the player was hit by a mob.</span></span>

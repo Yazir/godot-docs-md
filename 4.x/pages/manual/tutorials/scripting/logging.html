@@ -98,22 +98,22 @@ GDScript backtrace (most recent call first):
 -- END OF GDSCRIPT BACKTRACE --
 ================================================================</code></pre>
 <p>This backtrace is also logged to the file for the current session, but it is <strong>not</strong> visible in the editor Output panel. Since the engine's scripting system is not running anymore when the engine is crashing, it is not possible to access it from scripting in the same session. However, you can still read the crash backtrace on the next session by loading log files and searching for the crash backtrace string (<code>Program crashed with signal</code>) using <code>class_FileAccess</code>. This allows you to access the backtrace information even after a crash, as long as the user restarts the project and file logging is enabled:</p>
-<pre class="gdscript"><code># This script can be made an autoload, so that it runs when the project starts.
-extends Node
-
-func _ready() -&gt; void:
-  var log_dir: String = String(ProjectSettings.get_setting(&quot;debug/file_logging/log_path&quot;)).get_base_dir()
-  # Get the last log file by alphabetical order.
-  # Since the timestamp is featured in the file name, it should always be the most recent
-  # log file that was rotated. The non-timestamped log file is for the current session,
-  # so we don&#39;t want to read that one.
-  var last_log_file: String = log_dir.path_join(DirAccess.get_files_at(log_dir)[-1])
-  var last_long_contents: String = FileAccess.get_file_as_string(last_log_file)
-
-  var crash_begin_idx: int = last_long_contents.find(&quot;Program crashed with signal&quot;)
-  if crash_begin_idx != -1:
-      print(&quot;The previous session has crashed with the following backtrace:\n&quot;)
-      print(last_long_contents.substr(crash_begin_idx))</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># This script can be made an autoload, so that it runs when the project starts.</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>() <span class="op">-&gt;</span> void:</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> log_dir: String <span class="op">=</span> <span class="fu">String</span>(ProjectSettings.<span class="fu">get_setting</span>(<span class="st">&quot;debug/file_logging/log_path&quot;</span>)).<span class="fu">get_base_dir</span>()</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Get the last log file by alphabetical order.</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Since the timestamp is featured in the file name, it should always be the most recent</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="co"># log file that was rotated. The non-timestamped log file is for the current session,</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="co"># so we don&#39;t want to read that one.</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> last_log_file: String <span class="op">=</span> log_dir.<span class="fu">path_join</span>(DirAccess.<span class="fu">get_files_at</span>(log_dir)[<span class="op">-</span><span class="dv">1</span>])</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> last_long_contents: String <span class="op">=</span> FileAccess.<span class="fu">get_file_as_string</span>(last_log_file)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> crash_begin_idx: int <span class="op">=</span> last_long_contents.<span class="fu">find</span>(<span class="st">&quot;Program crashed with signal&quot;</span>)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> crash_begin_idx <span class="op">!=</span> <span class="op">-</span><span class="dv">1</span>:</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>      <span class="bu">print</span>(<span class="st">&quot;The previous session has crashed with the following backtrace:</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>      <span class="bu">print</span>(last_long_contents.<span class="fu">substr</span>(crash_begin_idx))</span></code></pre></div>
 <p>You can customize the message that appears at the top of the backtrace using the <strong>Debug &gt; Settings &gt; Crash Handler &gt; Message</strong> project setting. This can be used to point to a URL or email address that users can report issues to.</p>
 <h2 id="creating-custom-loggers">Creating custom loggers</h2>
 <p>Since Godot 4.5, it is possible to create custom loggers. This custom logging can be used for many purposes:</p>
@@ -125,39 +125,39 @@ func _ready() -&gt; void:
 <p>A custom logger can be registered by creating a class that inherits from <code>class_logger</code>, then passing an instance of this class to ref, in a script's ref method. A good place to do this is an ref.</p>
 <p>The class must define two methods: ref and ref.</p>
 <p>Here is a minimal working example of a custom logger, with the script added as an autoload:</p>
-<pre class="gdscript"><code>extends Node
-
-class CustomLogger extends Logger:
-    # Note that this method is not called for messages that use
-    # `push_error()` and `push_warning()`, even though these are printed to stderr.
-    func _log_message(message: String, error: bool) -&gt; void:
-        # Do something with `message`.
-        # `error` is `true` for messages printed to the standard error stream (stderr) with `print_error()`.
-        # Note that this method will be called from threads other than the main thread, possibly at the same
-        # time, so you will need to have some kind of thread-safety as part of it, like a Mutex.
-        pass
-
-    func _log_error(
-            function: String,
-            file: String,
-            line: int,
-            code: String,
-            rationale: String,
-            editor_notify: bool,
-            error_type: int,
-            script_backtraces: Array[ScriptBacktrace]
-    ) -&gt; void:
-        # Do something with the error. The error text is in `rationale`.
-        # See the Logger class reference for details on other parameters.
-        # Note that this method will be called from threads other than the main thread, possibly at the same
-        # time, so you will need to have some kind of thread-safety as part of it, like a Mutex.
-        pass
-
-# Use `_init()` to initialize the logger as early as possible, which ensures that messages
-# printed early are taken into account. However, even when using `_init()`, the engine&#39;s own
-# initialization messages are not accessible.
-func _init() -&gt; void:
-    OS.add_logger(CustomLogger.new())</code></pre>
+<div class="sourceCode" id="cb4"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CustomLogger <span class="kw">extends</span> Logger:</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Note that this method is not called for messages that use</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># `push_error()` and `push_warning()`, even though these are printed to stderr.</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">func</span> <span class="fu">_log_message</span>(message: String, error: bool) <span class="op">-&gt;</span> void:</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Do something with `message`.</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        <span class="co"># `error` is `true` for messages printed to the standard error stream (stderr) with `print_error()`.</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Note that this method will be called from threads other than the main thread, possibly at the same</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        <span class="co"># time, so you will need to have some kind of thread-safety as part of it, like a Mutex.</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">pass</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">func</span> <span class="fu">_log_error</span>(</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>            function: String,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>            file: String,</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>            line: int,</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>            code: String,</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>            rationale: String,</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>            editor_notify: bool,</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>            error_type: int,</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>            script_backtraces: Array[ScriptBacktrace]</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    ) <span class="op">-&gt;</span> void:</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Do something with the error. The error text is in `rationale`.</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>        <span class="co"># See the Logger class reference for details on other parameters.</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Note that this method will be called from threads other than the main thread, possibly at the same</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>        <span class="co"># time, so you will need to have some kind of thread-safety as part of it, like a Mutex.</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>        <span class="cf">pass</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="co"># Use `_init()` to initialize the logger as early as possible, which ensures that messages</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a><span class="co"># printed early are taken into account. However, even when using `_init()`, the engine&#39;s own</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a><span class="co"># initialization messages are not accessible.</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_init</span>() <span class="op">-&gt;</span> void:</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>    OS.<span class="fu">add_logger</span>(CustomLogger.<span class="fu">new</span>())</span></code></pre></div>
 <p>Note that to avoid infinite recursion, you cannot effectively use ref and its related methods in <code>_log_message()</code>. You also can't effectively use ref or ref in <code>_log_error()</code>. Attempting to do so will print a message to the same stream as the original message. This message is not available in the custom logger, which is what prevents infinite recursion from occurring:</p>
 <pre class="none"><code>While attempting to print a message, another message was printed:
 ...

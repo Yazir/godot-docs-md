@@ -30,13 +30,13 @@
 <li><code>pose_recentered</code> is emitted when the headset requests the player's position to be reset.</li>
 </ul>
 <p>Our game should react accordingly to these signals.</p>
-<pre class="gdscript"><code>extends Node3D
-
-signal focus_lost
-signal focus_gained
-signal pose_recentered
-
-...</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node3D</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">signal</span> focus_lost</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">signal</span> focus_gained</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">signal</span> pose_recentered</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> Godot<span class="op">;</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">partial</span> <span class="kw">class</span> MyNode3D <span class="op">:</span> Node3D</span>
@@ -58,14 +58,14 @@ signal pose_recentered
 <li><code>xr_interface</code> holds a reference to our XR interface, this already existed but we now type it to get full access to our ref API.</li>
 <li><code>xr_is_focussed</code> will be set to true whenever our game has focus.</li>
 </ul>
-<pre class="gdscript"><code>...
-
-@export var maximum_refresh_rate : int = 90
-
-var xr_interface : OpenXRInterface
-var xr_is_focussed = false
-
-...</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>@export <span class="kw">var</span> maximum_refresh_rate : int <span class="op">=</span> <span class="dv">90</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> xr_interface : OpenXRInterface</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> xr_is_focussed <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">[</span>Export<span class="op">]</span></span>
@@ -82,39 +82,39 @@ var xr_is_focussed = false
 <p>If we're using the compatibility renderer, we check if the OpenXR foveated rendering settings are configured and if not, we output a warning. See ref for further details.</p>
 <p>We hook up a number of signals that will be emitted by the ref. We'll provide more detail about these signals as we implement them.</p>
 <p>We also quit our application if we couldn't successfully initialise OpenXR. Now this can be a choice. If you are making a mixed mode game you setup the VR mode of your game on success, and setup the non-VR mode of your game on failure. However, when running a VR only application on a standalone headset, it is nicer to exit on failure than to hang the system.</p>
-<pre class="gdscript"><code>...
-
-# Called when the node enters the scene tree for the first time.
-func _ready():
-    xr_interface = XRServer.find_interface(&quot;OpenXR&quot;)
-    if xr_interface and xr_interface.is_initialized():
-        print(&quot;OpenXR instantiated successfully.&quot;)
-        var vp : Viewport = get_viewport()
-
-        # Enable XR on our viewport
-        vp.use_xr = true
-
-        # Make sure v-sync is off, v-sync is handled by OpenXR
-        DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-
-        # Enable VRS
-        if RenderingServer.get_rendering_device():
-            vp.vrs_mode = Viewport.VRS_XR
-        elif int(ProjectSettings.get_setting(&quot;xr/openxr/foveation_level&quot;)) == 0:
-            push_warning(&quot;OpenXR: Recommend setting Foveation level to High in Project Settings&quot;)
-
-        # Connect the OpenXR events
-        xr_interface.session_begun.connect(_on_openxr_session_begun)
-        xr_interface.session_visible.connect(_on_openxr_visible_state)
-        xr_interface.session_focussed.connect(_on_openxr_focused_state)
-        xr_interface.session_stopping.connect(_on_openxr_stopping)
-        xr_interface.pose_recentered.connect(_on_openxr_pose_recentered)
-    else:
-        # We couldn&#39;t start OpenXR.
-        print(&quot;OpenXR not instantiated!&quot;)
-        get_tree().quit()
-
-...</code></pre>
+<div class="sourceCode" id="cb5"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Called when the node enters the scene tree for the first time.</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    xr_interface <span class="op">=</span> XRServer.<span class="fu">find_interface</span>(<span class="st">&quot;OpenXR&quot;</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> xr_interface <span class="kw">and</span> xr_interface.<span class="fu">is_initialized</span>():</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;OpenXR instantiated successfully.&quot;</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> vp : Viewport <span class="op">=</span> <span class="fu">get_viewport</span>()</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Enable XR on our viewport</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        vp.use_xr <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Make sure v-sync is off, v-sync is handled by OpenXR</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        DisplayServer.<span class="fu">window_set_vsync_mode</span>(DisplayServer.VSYNC_DISABLED)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Enable VRS</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> RenderingServer.<span class="fu">get_rendering_device</span>():</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>            vp.vrs_mode <span class="op">=</span> Viewport.VRS_XR</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">elif</span> <span class="fu">int</span>(ProjectSettings.<span class="fu">get_setting</span>(<span class="st">&quot;xr/openxr/foveation_level&quot;</span>)) <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>            <span class="bu">push_warning</span>(<span class="st">&quot;OpenXR: Recommend setting Foveation level to High in Project Settings&quot;</span>)</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Connect the OpenXR events</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>        xr_interface.session_begun.<span class="bu">connect</span>(<span class="co">_on_openxr_session_begun</span>)</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>        xr_interface.session_visible.<span class="bu">connect</span>(<span class="co">_on_openxr_visible_state</span>)</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>        xr_interface.session_focussed.<span class="bu">connect</span>(<span class="co">_on_openxr_focused_state</span>)</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>        xr_interface.session_stopping.<span class="bu">connect</span>(<span class="co">_on_openxr_stopping</span>)</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>        xr_interface.pose_recentered.<span class="bu">connect</span>(<span class="co">_on_openxr_pose_recentered</span>)</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>        <span class="co"># We couldn&#39;t start OpenXR.</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;OpenXR not instantiated!&quot;</span>)</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>        <span class="fu">get_tree</span>().<span class="fu">quit</span>()</span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// </span><span class="kw">&lt;summary&gt;</span></span>
@@ -164,40 +164,40 @@ func _ready():
 <p>This signal is emitted by OpenXR when our session is setup. This means the headset has run through setting everything up and is ready to begin receiving content from us. Only at this time various information is properly available.</p>
 <p>The main thing we do here is to check our headset's refresh rate. We also check the available refresh rates reported by the XR runtime to determine if we want to set our headset to a higher refresh rate.</p>
 <p>Finally we match our physics update rate to our headset update rate. Godot runs at a physics update rate of 60 updates per second by default while headsets run at a minimum of 72, and for modern headsets often up to 144 frames per second. Not matching the physics update rate will cause stuttering as frames are rendered without objects moving.</p>
-<pre class="gdscript"><code>...
-
-# Handle OpenXR session ready
-func _on_openxr_session_begun() -&gt; void:
-    # Get the reported refresh rate
-    var current_refresh_rate = xr_interface.get_display_refresh_rate()
-    if current_refresh_rate &gt; 0:
-        print(&quot;OpenXR: Refresh rate reported as &quot;, str(current_refresh_rate))
-    else:
-        print(&quot;OpenXR: No refresh rate given by XR runtime&quot;)
-
-    # See if we have a better refresh rate available
-    var new_rate = current_refresh_rate
-    var available_rates : Array = xr_interface.get_available_display_refresh_rates()
-    if available_rates.size() == 0:
-        print(&quot;OpenXR: Target does not support refresh rate extension&quot;)
-    elif available_rates.size() == 1:
-        # Only one available, so use it
-        new_rate = available_rates[0]
-    else:
-        for rate in available_rates:
-            if rate &gt; new_rate and rate &lt;= maximum_refresh_rate:
-                new_rate = rate
-
-    # Did we find a better rate?
-    if current_refresh_rate != new_rate:
-        print(&quot;OpenXR: Setting refresh rate to &quot;, str(new_rate))
-        xr_interface.set_display_refresh_rate(new_rate)
-        current_refresh_rate = new_rate
-
-    # Now match our physics rate
-    Engine.physics_ticks_per_second = current_refresh_rate
-
-...</code></pre>
+<div class="sourceCode" id="cb7"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Handle OpenXR session ready</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_openxr_session_begun</span>() <span class="op">-&gt;</span> void:</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Get the reported refresh rate</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> current_refresh_rate <span class="op">=</span> xr_interface.<span class="fu">get_display_refresh_rate</span>()</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> current_refresh_rate <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;OpenXR: Refresh rate reported as &quot;</span>, <span class="bu">str</span>(current_refresh_rate))</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;OpenXR: No refresh rate given by XR runtime&quot;</span>)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># See if we have a better refresh rate available</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> new_rate <span class="op">=</span> current_refresh_rate</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> available_rates : Array <span class="op">=</span> xr_interface.<span class="fu">get_available_display_refresh_rates</span>()</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> available_rates.<span class="fu">size</span>() <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;OpenXR: Target does not support refresh rate extension&quot;</span>)</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> available_rates.<span class="fu">size</span>() <span class="op">==</span> <span class="dv">1</span>:</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Only one available, so use it</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>        new_rate <span class="op">=</span> available_rates[<span class="dv">0</span>]</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> rate <span class="kw">in</span> available_rates:</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> rate <span class="op">&gt;</span> new_rate <span class="kw">and</span> rate <span class="op">&lt;=</span> maximum_refresh_rate:</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>                new_rate <span class="op">=</span> rate</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Did we find a better rate?</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> current_refresh_rate <span class="op">!=</span> new_rate:</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;OpenXR: Setting refresh rate to &quot;</span>, <span class="bu">str</span>(new_rate))</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>        xr_interface.<span class="fu">set_display_refresh_rate</span>(new_rate)</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>        current_refresh_rate <span class="op">=</span> new_rate</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Now match our physics rate</span></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>    Engine.physics_ticks_per_second <span class="op">=</span> current_refresh_rate</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// </span><span class="kw">&lt;summary&gt;</span></span>
@@ -255,23 +255,23 @@ func _on_openxr_session_begun() -&gt; void:
 <blockquote>
 <p><strong>Note:</strong> While your game is in visible state because the user has opened a system menu, Godot will keep rendering frames and head tracking will remain active so your game will remain visible in the background. However controller and hand tracking will be disabled until the user exits the system menu.</p>
 </blockquote>
-<pre class="gdscript"><code>...
-
-# Handle OpenXR visible state
-func _on_openxr_visible_state() -&gt; void:
-    # We always pass this state at startup,
-    # but the second time we get this it means our player took off their headset
-    if xr_is_focussed:
-        print(&quot;OpenXR lost focus&quot;)
-
-        xr_is_focussed = false
-
-        # pause our game
-        get_tree().paused = true
-
-        emit_signal(&quot;focus_lost&quot;)
-
-...</code></pre>
+<div class="sourceCode" id="cb9"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Handle OpenXR visible state</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_openxr_visible_state</span>() <span class="op">-&gt;</span> void:</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># We always pass this state at startup,</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="co"># but the second time we get this it means our player took off their headset</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> xr_is_focussed:</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;OpenXR lost focus&quot;</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        xr_is_focussed <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>        <span class="co"># pause our game</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>        <span class="fu">get_tree</span>().paused <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>        <span class="fu">emit_signal</span>(<span class="st">&quot;focus_lost&quot;</span>)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <div class="sourceCode" id="cb10"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// </span><span class="kw">&lt;summary&gt;</span></span>
@@ -302,19 +302,19 @@ func _on_openxr_visible_state() -&gt; void:
 <p><strong>Warning:</strong> It is thus important to keep your game paused while in visible mode. If you don't the game will keep on running while your user isn't interacting with your game. Also when the game returns to the focused mode, suddenly all controller and hand tracking is re-enabled and could have game breaking consequences if you do not react to this accordingly. Be sure to test this behavior in your game!</p>
 </blockquote>
 <p>While handling our signal we will update the focuses state, unpause our node and emit our <code>focus_gained</code> signal.</p>
-<pre class="gdscript"><code>...
-
-# Handle OpenXR focused state
-func _on_openxr_focused_state() -&gt; void:
-    print(&quot;OpenXR gained focus&quot;)
-    xr_is_focussed = true
-
-    # unpause our game
-    get_tree().paused = false
-
-    emit_signal(&quot;focus_gained&quot;)
-
-...</code></pre>
+<div class="sourceCode" id="cb11"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Handle OpenXR focused state</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_openxr_focused_state</span>() <span class="op">-&gt;</span> void:</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">&quot;OpenXR gained focus&quot;</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    xr_is_focussed <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># unpause our game</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">get_tree</span>().paused <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">emit_signal</span>(<span class="st">&quot;focus_gained&quot;</span>)</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <div class="sourceCode" id="cb12"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// </span><span class="kw">&lt;summary&gt;</span></span>
@@ -335,14 +335,14 @@ func _on_openxr_focused_state() -&gt; void:
 <h2 id="on-stopping-state">On stopping state</h2>
 <p>This signal is emitted by OpenXR when we enter our stop state. There are some differences between platforms when this happens. On some platforms this is only emitted when the game is being closed. But on other platforms this will also be emitted every time the player takes off their headset.</p>
 <p>For now this method is only a place holder.</p>
-<pre class="gdscript"><code>...
-
-# Handle OpenXR stopping state
-func _on_openxr_stopping() -&gt; void:
-    # Our session is being stopped.
-    print(&quot;OpenXR is stopping&quot;)
-
-...</code></pre>
+<div class="sourceCode" id="cb13"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Handle OpenXR stopping state</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_openxr_stopping</span>() <span class="op">-&gt;</span> void:</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Our session is being stopped.</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">&quot;OpenXR is stopping&quot;</span>)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <div class="sourceCode" id="cb14"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// </span><span class="kw">&lt;summary&gt;</span></span>
@@ -359,13 +359,13 @@ func _on_openxr_stopping() -&gt; void:
 <p>This signal is emitted by OpenXR when the user requests their view to be recentered. Basically this communicates to your game that the user is now facing forward and you should re-orient the player so they are facing forward in the virtual world.</p>
 <p>As doing so is dependent on your game, your game needs to react accordingly.</p>
 <p>All we do here is emit the <code>pose_recentered</code> signal. You can connect to this signal and implement the actual recenter code. Often it is enough to call ref.</p>
-<pre class="gdscript"><code>...
-
-# Handle OpenXR pose recentered signal
-func _on_openxr_pose_recentered() -&gt; void:
-    # User recentered view, we have to react to this by recentering the view.
-    # This is game implementation dependent.
-    emit_signal(&quot;pose_recentered&quot;)</code></pre>
+<div class="sourceCode" id="cb15"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Handle OpenXR pose recentered signal</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_openxr_pose_recentered</span>() <span class="op">-&gt;</span> void:</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># User recentered view, we have to react to this by recentering the view.</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="co"># This is game implementation dependent.</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">emit_signal</span>(<span class="st">&quot;pose_recentered&quot;</span>)</span></code></pre></div>
 <div class="sourceCode" id="cb16"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// </span><span class="kw">&lt;summary&gt;</span></span>

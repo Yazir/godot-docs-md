@@ -57,117 +57,117 @@
 <p>This code also requires a <code>MeshInstance3D</code> node called <code>Pointer</code> to be added as a child to our <code>OpenXRCompositionLayerQuad</code> node. We configure a <code>SphereMesh</code> with a radius <code>0.01</code> meters. We'll be using this as a helper to visualize where the user is pointing.</p>
 <p>The main function that drives this functionality is the <code>intersects_ray</code> function on our composition layer node. This function takes the global position and orientation of our pointer and returns the UV where our ray intersects our viewport. It returns <code>Vector2(-1.0, -1.0)</code> if we're not pointing at our viewport.</p>
 <p>We start with setting up some variables, important here are the export variables which identify our controller node with which we point to our screen.</p>
-<pre class="gdscript"><code>extends OpenXRCompositionLayerQuad
-
-const NO_INTERSECTION = Vector2(-1.0, -1.0)
-
-@export var controller : XRController3D
-@export var button_action : String = &quot;trigger_click&quot;
-
-var was_pressed : bool = false
-var was_intersect : Vector2 = NO_INTERSECTION
-
-...</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> OpenXRCompositionLayerQuad</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> NO_INTERSECTION <span class="op">=</span> <span class="fu">Vector2</span>(<span class="op">-</span><span class="fl">1.0</span>, <span class="op">-</span><span class="fl">1.0</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>@export <span class="kw">var</span> controller : XRController3D</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>@export <span class="kw">var</span> button_action : String <span class="op">=</span> <span class="st">&quot;trigger_click&quot;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> was_pressed : bool <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> was_intersect : Vector2 <span class="op">=</span> NO_INTERSECTION</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <p>Next we define a helper function that takes the value returned from <code>intersects_ray</code> and gives us the global position for that intersection point. This implementation only works for our <code>OpenXRCompositionLayerQuad</code> node.</p>
-<pre class="gdscript"><code>...
-
-func _intersect_to_global_pos(intersect : Vector2) -&gt; Vector3:
-    if intersect != NO_INTERSECTION:
-        var local_pos : Vector2 = (intersect - Vector2(0.5, 0.5)) * quad_size
-        return global_transform * Vector3(local_pos.x, -local_pos.y, 0.0)
-    else:
-        return Vector3()
-
-...</code></pre>
+<div class="sourceCode" id="cb2"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_intersect_to_global_pos</span>(intersect : Vector2) <span class="op">-&gt;</span> Vector3:</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> intersect <span class="op">!=</span> NO_INTERSECTION:</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> local_pos : Vector2 <span class="op">=</span> (intersect <span class="op">-</span> <span class="fu">Vector2</span>(<span class="fl">0.5</span>, <span class="fl">0.5</span>)) <span class="op">*</span> quad_size</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> global_transform <span class="op">*</span> <span class="fu">Vector3</span>(local_pos.x, <span class="op">-</span>local_pos.y, <span class="fl">0.0</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">Vector3</span>()</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <p>We also define a helper function that takes our <code>intersect</code> value and returns our location in the viewport's local coordinate system:</p>
-<pre class="gdscript"><code>...
-
-func _intersect_to_viewport_pos(intersect : Vector2) -&gt; Vector2i:
-    if layer_viewport and intersect != NO_INTERSECTION:
-        var pos : Vector2 = intersect * Vector2(layer_viewport.size)
-        return Vector2i(pos)
-    else:
-        return Vector2i(-1, -1)
-
-...</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_intersect_to_viewport_pos</span>(intersect : Vector2) <span class="op">-&gt;</span> Vector2i:</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> layer_viewport <span class="kw">and</span> intersect <span class="op">!=</span> NO_INTERSECTION:</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> pos : Vector2 <span class="op">=</span> intersect <span class="op">*</span> <span class="fu">Vector2</span>(layer_viewport.size)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">Vector2i</span>(pos)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">Vector2i</span>(<span class="op">-</span><span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <p>The main logic happens in our <code>_process</code> function. Here we start by hiding our pointer, we then check if we have a valid controller and viewport, and we call <code>intersects_ray</code> with the position and orientation of our controller:</p>
-<pre class="gdscript"><code>...
-
-# Called every frame. &#39;delta&#39; is the elapsed time since the previous frame.
-func _process(_delta):
-    # Hide our pointer, we&#39;ll make it visible if we&#39;re interacting with the viewport.
-    $Pointer.visible = false
-
-    if controller and layer_viewport:
-        var controller_t : Transform3D = controller.global_transform
-        var intersect : Vector2 = intersects_ray(controller_t.origin, -controller_t.basis.z)
-
-...</code></pre>
+<div class="sourceCode" id="cb4"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Called every frame. &#39;delta&#39; is the elapsed time since the previous frame.</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_process</span>(<span class="co">_delta</span>):</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Hide our pointer, we&#39;ll make it visible if we&#39;re interacting with the viewport.</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">$Pointer</span>.visible <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> controller <span class="kw">and</span> layer_viewport:</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> controller_t : Transform3D <span class="op">=</span> controller.global_transform</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> intersect : Vector2 <span class="op">=</span> <span class="fu">intersects_ray</span>(controller_t.origin, <span class="op">-</span>controller_t.basis.z)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <p>Next we check if we're intersecting with our viewport. If so, we check if our button is pressed and place our pointer at our intersection point.</p>
-<pre class="gdscript"><code>...
-
-        if intersect != NO_INTERSECTION:
-            var is_pressed : bool = controller.is_button_pressed(button_action)
-
-            # Place our pointer where we&#39;re pointing
-            var pos : Vector3 = _intersect_to_global_pos(intersect)
-            $Pointer.visible = true
-            $Pointer.global_position = pos
-
-...</code></pre>
+<div class="sourceCode" id="cb5"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> intersect <span class="op">!=</span> NO_INTERSECTION:</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> is_pressed : bool <span class="op">=</span> controller.<span class="fu">is_button_pressed</span>(button_action)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Place our pointer where we&#39;re pointing</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> pos : Vector3 <span class="op">=</span> <span class="fu">_intersect_to_global_pos</span>(intersect)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>            <span class="va">$Pointer</span>.visible <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>            <span class="va">$Pointer</span>.global_position <span class="op">=</span> pos</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <p>If we were intersecting in our previous process call and our pointer has moved, we prepare an ref object to simulate our mouse moving and send that to our viewport for further processing.</p>
-<pre class="gdscript"><code>...
-
-            if was_intersect != NO_INTERSECTION and intersect != was_intersect:
-                # Pointer moved
-                var event : InputEventMouseMotion = InputEventMouseMotion.new()
-                var from : Vector2 = _intersect_to_viewport_pos(was_intersect)
-                var to : Vector2 = _intersect_to_viewport_pos(intersect)
-                if was_pressed:
-                    event.button_mask = MOUSE_BUTTON_MASK_LEFT
-                event.relative = to - from
-                event.position = to
-                layer_viewport.push_input(event)
-
-...</code></pre>
+<div class="sourceCode" id="cb6"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> was_intersect <span class="op">!=</span> NO_INTERSECTION <span class="kw">and</span> intersect <span class="op">!=</span> was_intersect:</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Pointer moved</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> event : InputEventMouseMotion <span class="op">=</span> InputEventMouseMotion.<span class="fu">new</span>()</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> from : Vector2 <span class="op">=</span> <span class="fu">_intersect_to_viewport_pos</span>(was_intersect)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> to : Vector2 <span class="op">=</span> <span class="fu">_intersect_to_viewport_pos</span>(intersect)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> was_pressed:</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>                    event.button_mask <span class="op">=</span> MOUSE_BUTTON_MASK_LEFT</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>                event.relative <span class="op">=</span> to <span class="op">-</span> from</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>                event.position <span class="op">=</span> to</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>                layer_viewport.<span class="fu">push_input</span>(event)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <p>If we've just released our button we also prepare an ref object to simulate a button release and send that to our viewport for further processing.</p>
-<pre class="gdscript"><code>...
-
-            if not is_pressed and was_pressed:
-                # Button was let go?
-                var event : InputEventMouseButton = InputEventMouseButton.new()
-                event.button_index = 1
-                event.pressed = false
-                event.position = _intersect_to_viewport_pos(intersect)
-                layer_viewport.push_input(event)
-
-...</code></pre>
+<div class="sourceCode" id="cb7"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="kw">not</span> is_pressed <span class="kw">and</span> was_pressed:</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Button was let go?</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> event : InputEventMouseButton <span class="op">=</span> InputEventMouseButton.<span class="fu">new</span>()</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>                event.button_index <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>                event.pressed <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>                event.position <span class="op">=</span> <span class="fu">_intersect_to_viewport_pos</span>(intersect)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>                layer_viewport.<span class="fu">push_input</span>(event)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <p>Or if we've just pressed our button we prepare an ref object to simulate a button press and send that to our viewport for further processing.</p>
-<pre class="gdscript"><code>...
-
-            elif is_pressed and not was_pressed:
-                # Button was pressed?
-                var event : InputEventMouseButton = InputEventMouseButton.new()
-                event.button_index = 1
-                event.button_mask = MOUSE_BUTTON_MASK_LEFT
-                event.pressed = true
-                event.position = _intersect_to_viewport_pos(intersect)
-                layer_viewport.push_input(event)
-
-...</code></pre>
+<div class="sourceCode" id="cb8"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>            <span class="cf">elif</span> is_pressed <span class="kw">and</span> <span class="kw">not</span> was_pressed:</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Button was pressed?</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> event : InputEventMouseButton <span class="op">=</span> InputEventMouseButton.<span class="fu">new</span>()</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>                event.button_index <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>                event.button_mask <span class="op">=</span> MOUSE_BUTTON_MASK_LEFT</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>                event.pressed <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>                event.position <span class="op">=</span> <span class="fu">_intersect_to_viewport_pos</span>(intersect)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>                layer_viewport.<span class="fu">push_input</span>(event)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <p>Next we remember our state for next frame.</p>
-<pre class="gdscript"><code>...
-
-            was_pressed = is_pressed
-            was_intersect = intersect
-
-...</code></pre>
+<div class="sourceCode" id="cb9"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>            was_pressed <span class="op">=</span> is_pressed</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>            was_intersect <span class="op">=</span> intersect</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div>
 <p>Finally, if we aren't intersecting, we clear our state.</p>
-<pre class="gdscript"><code>...
-
-        else:
-            was_pressed = false
-            was_intersect = NO_INTERSECTION</code></pre>
+<div class="sourceCode" id="cb10"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>            was_pressed <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>            was_intersect <span class="op">=</span> NO_INTERSECTION</span></code></pre></div>
 <h2 id="hole-punching">Hole punching</h2>
 <p>As the composition layer is composited on top of the render result, it can be rendered in front of objects that are actually forward of the viewport.</p>
 <p>By enabling hole punch you instruct Godot to render a transparent object where our viewport is displayed. It does this in a way that fills the depth buffer and clears the current rendering result. Anything behind our viewport will now be cleared, while anything in front of our viewport will be rendered as usual.</p>

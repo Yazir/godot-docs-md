@@ -23,53 +23,53 @@
 <h2 id="description">Description</h2>
 <p>This class is used to store the state of a DTLS server. Upon <code>setup</code> it converts connected <a href="PacketPeerUDP.html">PacketPeerUDP</a> to <a href="PacketPeerDTLS.html">PacketPeerDTLS</a> accepting them via <code>take_connection</code> as DTLS clients. Under the hood, this class is used to store the DTLS state and cookies of the server. The reason of why the state and cookies are needed is outside of the scope of this documentation.</p>
 <p>Below a small example of how to use it:</p>
-<pre class="gdscript"><code># server.gd
-extends Node
-
-var dtls := DTLSServer.new()
-var server := UDPServer.new()
-var peers = []
-
-func _ready():
-    server.listen(4242)
-    var key = load(&quot;key.key&quot;) # Your private key.
-    var cert = load(&quot;cert.crt&quot;) # Your X509 certificate.
-    dtls.setup(key, cert)
-
-func _process(delta):
-    while server.is_connection_available():
-        var peer : PacketPeerUDP = server.take_connection()
-        var dtls_peer : PacketPeerDTLS = dtls.take_connection(peer)
-        if dtls_peer.get_status() != PacketPeerDTLS.STATUS_HANDSHAKING:
-            continue # It is normal that 50% of the connections fails due to cookie exchange.
-        print(&quot;Peer connected!&quot;)
-        peers.append(dtls_peer)
-    for p in peers:
-        p.poll() # Must poll to update the state.
-        if p.get_status() == PacketPeerDTLS.STATUS_CONNECTED:
-            while p.get_available_packet_count() &gt; 0:
-                print(&quot;Received message from client: %s&quot; % p.get_packet().get_string_from_utf8())
-                p.put_packet(&quot;Hello DTLS client&quot;.to_utf8())</code></pre>
-<pre class="gdscript"><code># client.gd
-extends Node
-
-var dtls := PacketPeerDTLS.new()
-var udp := PacketPeerUDP.new()
-var connected = false
-
-func _ready():
-    udp.connect_to_host(&quot;127.0.0.1&quot;, 4242)
-    dtls.connect_to_peer(udp, false) # Use true in production for certificate validation!
-
-func _process(delta):
-    dtls.poll()
-    if dtls.get_status() == PacketPeerDTLS.STATUS_CONNECTED:
-        if !connected:
-            # Try to contact server
-            dtls.put_packet(&quot;The answer is... 42!&quot;.to_utf8())
-        while dtls.get_available_packet_count() &gt; 0:
-            print(&quot;Connected: %s&quot; % dtls.get_packet().get_string_from_utf8())
-            connected = true</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># server.gd</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> dtls :<span class="op">=</span> DTLSServer.<span class="fu">new</span>()</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> server :<span class="op">=</span> UDPServer.<span class="fu">new</span>()</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> peers <span class="op">=</span> []</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    server.<span class="fu">listen</span>(<span class="dv">4242</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> key <span class="op">=</span> <span class="bu">load</span>(<span class="st">&quot;key.key&quot;</span>) <span class="co"># Your private key.</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> cert <span class="op">=</span> <span class="bu">load</span>(<span class="st">&quot;cert.crt&quot;</span>) <span class="co"># Your X509 certificate.</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    dtls.<span class="fu">setup</span>(key, cert)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_process</span>(delta):</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> server.<span class="fu">is_connection_available</span>():</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> peer : PacketPeerUDP <span class="op">=</span> server.<span class="fu">take_connection</span>()</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> dtls_peer : PacketPeerDTLS <span class="op">=</span> dtls.<span class="fu">take_connection</span>(peer)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> dtls_peer.<span class="fu">get_status</span>() <span class="op">!=</span> PacketPeerDTLS.STATUS_HANDSHAKING:</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span> <span class="co"># It is normal that 50% of the connections fails due to cookie exchange.</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;Peer connected!&quot;</span>)</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>        peers.<span class="fu">append</span>(dtls_peer)</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> p <span class="kw">in</span> peers:</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        p.<span class="fu">poll</span>() <span class="co"># Must poll to update the state.</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> p.<span class="fu">get_status</span>() <span class="op">==</span> PacketPeerDTLS.STATUS_CONNECTED:</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>            <span class="cf">while</span> p.<span class="fu">get_available_packet_count</span>() <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>                <span class="bu">print</span>(<span class="st">&quot;Received message from client: </span><span class="sc">%s</span><span class="st">&quot;</span> <span class="op">%</span> p.<span class="fu">get_packet</span>().<span class="fu">get_string_from_utf8</span>())</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>                p.<span class="fu">put_packet</span>(<span class="st">&quot;Hello DTLS client&quot;</span>.<span class="fu">to_utf8</span>())</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># client.gd</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> dtls :<span class="op">=</span> PacketPeerDTLS.<span class="fu">new</span>()</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> udp :<span class="op">=</span> PacketPeerUDP.<span class="fu">new</span>()</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> connected <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    udp.<span class="fu">connect_to_host</span>(<span class="st">&quot;127.0.0.1&quot;</span>, <span class="dv">4242</span>)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    dtls.<span class="fu">connect_to_peer</span>(udp, <span class="va">false</span>) <span class="co"># Use true in production for certificate validation!</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_process</span>(delta):</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    dtls.<span class="fu">poll</span>()</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> dtls.<span class="fu">get_status</span>() <span class="op">==</span> PacketPeerDTLS.STATUS_CONNECTED:</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">!</span>connected:</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Try to contact server</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>            dtls.<span class="fu">put_packet</span>(<span class="st">&quot;The answer is... 42!&quot;</span>.<span class="fu">to_utf8</span>())</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">while</span> dtls.<span class="fu">get_available_packet_count</span>() <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="st">&quot;Connected: </span><span class="sc">%s</span><span class="st">&quot;</span> <span class="op">%</span> dtls.<span class="fu">get_packet</span>().<span class="fu">get_string_from_utf8</span>())</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>            connected <span class="op">=</span> <span class="va">true</span></span></code></pre></div>
 <h2 id="methods">Methods</h2>
 <h3 id="globalscopeerror-setupkey-cryptokey-certificate-x509certificate-chainnull-x509certificate">``@GlobalScope.Error<code> setup(key: CryptoKey, certificate: X509Certificate, chain=null: X509Certificate)</code></h3>
 <p>Setup the DTLS server to use the given <code>private_key</code> and provide the given <code>certificate</code> to clients. You can pass the optional <code>chain</code> parameter to provide additional CA chain information along with the certificate.</p>

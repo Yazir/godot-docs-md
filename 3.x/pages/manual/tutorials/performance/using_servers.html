@@ -58,82 +58,82 @@
 <p>It is not advised to control RIDs from objects that already have a node associated. Instead, server functions should always be used for creating and controlling new ones and interacting with the existing ones.</p>
 <h2 id="creating-a-sprite">Creating a sprite</h2>
 <p>This is a simple example of how to create a sprite from code and move it using the low-level ref API.</p>
-<pre class="gdscript"><code>extends Node2D
-
-
-# VisualServer expects references to be kept around.
-var texture
-
-
-func _ready():
-    # Create a canvas item, child of this node.
-    var ci_rid = VisualServer.canvas_item_create()
-    # Make this node the parent.
-    VisualServer.canvas_item_set_parent(ci_rid, get_canvas_item())
-    # Draw a texture on it.
-    # Remember, keep this reference.
-    texture = load(&quot;res://my_texture.png&quot;)
-    # Add it, centered.
-    VisualServer.canvas_item_add_texture_rect(ci_rid, Rect2(texture.get_size() / 2, texture.get_size()), texture)
-    # Add the item, rotated 45 degrees and translated.
-    var xform = Transform2D().rotated(deg2rad(45)).translated(Vector2(20, 30))
-    VisualServer.canvas_item_set_transform(ci_rid, xform)</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node2D</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># VisualServer expects references to be kept around.</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> texture</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create a canvas item, child of this node.</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> ci_rid <span class="op">=</span> VisualServer.<span class="fu">canvas_item_create</span>()</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Make this node the parent.</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    VisualServer.<span class="fu">canvas_item_set_parent</span>(ci_rid, <span class="fu">get_canvas_item</span>())</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Draw a texture on it.</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Remember, keep this reference.</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    texture <span class="op">=</span> <span class="bu">load</span>(<span class="st">&quot;res://my_texture.png&quot;</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Add it, centered.</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    VisualServer.<span class="fu">canvas_item_add_texture_rect</span>(ci_rid, <span class="fu">Rect2</span>(texture.<span class="fu">get_size</span>() <span class="op">/</span> <span class="dv">2</span>, texture.<span class="fu">get_size</span>()), texture)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Add the item, rotated 45 degrees and translated.</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> xform <span class="op">=</span> <span class="fu">Transform2D</span>().<span class="fu">rotated</span>(<span class="bu">deg2rad</span>(<span class="dv">45</span>)).<span class="fu">translated</span>(<span class="fu">Vector2</span>(<span class="dv">20</span>, <span class="dv">30</span>))</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    VisualServer.<span class="fu">canvas_item_set_transform</span>(ci_rid, xform)</span></code></pre></div>
 <p>The Canvas Item API in the server allows you to add draw primitives to it. Once added, they can't be modified. The Item needs to be cleared and the primitives re-added (this is not the case for setting the transform, which can be done as many times as desired).</p>
 <p>Primitives are cleared this way:</p>
-<pre class="gdscript"><code>VisualServer.canvas_item_clear(ci_rid)</code></pre>
+<div class="sourceCode" id="cb2"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>VisualServer.<span class="fu">canvas_item_clear</span>(ci_rid)</span></code></pre></div>
 <h2 id="instantiating-a-mesh-into-3d-space">Instantiating a Mesh into 3D space</h2>
 <p>The 3D APIs are different from the 2D ones, so the instantiation API must be used.</p>
-<pre class="gdscript"><code>extends Spatial
-
-
-# VisualServer expects references to be kept around.
-var mesh
-
-
-func _ready():
-    # Create a visual instance (for 3D).
-    var instance = VisualServer.instance_create()
-    # Set the scenario from the world, this ensures it
-    # appears with the same objects as the scene.
-    var scenario = get_world().scenario
-    VisualServer.instance_set_scenario(instance, scenario)
-    # Add a mesh to it.
-    # Remember, keep the reference.
-    mesh = load(&quot;res://mymesh.obj&quot;)
-    VisualServer.instance_set_base(instance, mesh)
-    # Move the mesh around.
-    var xform = Transform(Basis(), Vector3(20, 100, 0))
-    VisualServer.instance_set_transform(instance, xform)</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Spatial</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># VisualServer expects references to be kept around.</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> mesh</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create a visual instance (for 3D).</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> instance <span class="op">=</span> VisualServer.<span class="fu">instance_create</span>()</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Set the scenario from the world, this ensures it</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># appears with the same objects as the scene.</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> scenario <span class="op">=</span> <span class="fu">get_world</span>().scenario</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    VisualServer.<span class="fu">instance_set_scenario</span>(instance, scenario)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Add a mesh to it.</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Remember, keep the reference.</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    mesh <span class="op">=</span> <span class="bu">load</span>(<span class="st">&quot;res://mymesh.obj&quot;</span>)</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    VisualServer.<span class="fu">instance_set_base</span>(instance, mesh)</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Move the mesh around.</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> xform <span class="op">=</span> <span class="fu">Transform</span>(<span class="fu">Basis</span>(), <span class="fu">Vector3</span>(<span class="dv">20</span>, <span class="dv">100</span>, <span class="dv">0</span>))</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>    VisualServer.<span class="fu">instance_set_transform</span>(instance, xform)</span></code></pre></div>
 <h2 id="creating-a-2d-rigidbody-and-moving-a-sprite-with-it">Creating a 2D RigidBody and moving a sprite with it</h2>
 <p>This creates a ref using the ref API, and moves a ref when the body moves.</p>
-<pre class="gdscript"><code># Physics2DServer expects references to be kept around.
-var body
-var shape
-
-
-func _body_moved(state, index):
-    # Created your own canvas item, use it here.
-    VisualServer.canvas_item_set_transform(canvas_item, state.transform)
-
-
-func _ready():
-    # Create the body.
-    body = Physics2DServer.body_create()
-    Physics2DServer.body_set_mode(body, Physics2DServer.BODY_MODE_RIGID)
-    # Add a shape.
-    shape = Physics2DServer.rectangle_shape_create()
-    # Set rectangle extents.
-    Physics2DServer.shape_set_data(shape, Vector2(10, 10))
-    # Make sure to keep the shape reference!
-    Physics2DServer.body_add_shape(body, shape)
-    # Set space, so it collides in the same space as current scene.
-    Physics2DServer.body_set_space(body, get_world_2d().space)
-    # Move initial position.
-    Physics2DServer.body_set_state(body, Physics2DServer.BODY_STATE_TRANSFORM, Transform2D(0, Vector2(10, 20)))
-    # Add the transform callback, when body moves
-    # The last parameter is optional, can be used as index
-    # if you have many bodies and a single callback.
-    Physics2DServer.body_set_force_integration_callback(body, self, &quot;_body_moved&quot;, 0)</code></pre>
+<div class="sourceCode" id="cb4"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Physics2DServer expects references to be kept around.</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> body</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> shape</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_body_moved</span>(state, index):</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Created your own canvas item, use it here.</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    VisualServer.<span class="fu">canvas_item_set_transform</span>(canvas_item, state.transform)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create the body.</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    body <span class="op">=</span> Physics2DServer.<span class="fu">body_create</span>()</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    Physics2DServer.<span class="fu">body_set_mode</span>(body, Physics2DServer.BODY_MODE_RIGID)</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Add a shape.</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    shape <span class="op">=</span> Physics2DServer.<span class="fu">rectangle_shape_create</span>()</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Set rectangle extents.</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    Physics2DServer.<span class="fu">shape_set_data</span>(shape, <span class="fu">Vector2</span>(<span class="dv">10</span>, <span class="dv">10</span>))</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Make sure to keep the shape reference!</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    Physics2DServer.<span class="fu">body_add_shape</span>(body, shape)</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Set space, so it collides in the same space as current scene.</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    Physics2DServer.<span class="fu">body_set_space</span>(body, <span class="fu">get_world_2d</span>().space)</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Move initial position.</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    Physics2DServer.<span class="fu">body_set_state</span>(body, Physics2DServer.BODY_STATE_TRANSFORM, <span class="fu">Transform2D</span>(<span class="dv">0</span>, <span class="fu">Vector2</span>(<span class="dv">10</span>, <span class="dv">20</span>)))</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Add the transform callback, when body moves</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    <span class="co"># The last parameter is optional, can be used as index</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    <span class="co"># if you have many bodies and a single callback.</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>    Physics2DServer.<span class="fu">body_set_force_integration_callback</span>(body, <span class="va">self</span>, <span class="st">&quot;_body_moved&quot;</span>, <span class="dv">0</span>)</span></code></pre></div>
 <p>The 3D version should be very similar, as 2D and 3D physics servers are identical (using ref and ref respectively).</p>
 <h2 id="getting-data-from-the-servers">Getting data from the servers</h2>
 <p>Try to <strong>never</strong> request any information from <code>VisualServer</code>, <code>PhysicsServer</code> or <code>Physics2DServer</code> by calling functions unless you know what you are doing. These servers will often run asynchronously for performance and calling any function that returns a value will stall them and force them to process anything pending until the function is actually called. This will severely decrease performance if you call them every frame (and it won't be obvious why).</p>

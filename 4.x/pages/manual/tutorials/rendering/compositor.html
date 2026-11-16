@@ -29,42 +29,42 @@
 <p>As the core logic of the compositor effect is called from the rendering pipeline it is important to note that this logic will thus run within the thread on which rendering takes place. Care needs to be taken to ensure we don't run into threading issues.</p>
 <p>To illustrate how to use compositor effects we'll create a simple post processing effect that allows you to write your own shader code and apply this full screen through a compute shader. You can find the finished demo project <a href="https://github.com/godotengine/godot-demo-projects/tree/master/compute/post_shader">here</a>.</p>
 <p>We start by creating a new script called <code>post_process_shader.gd</code>. We'll make this a tool script so we can see the compositor effect work in the editor. We need to extend our node from ref. We must also give our script a class name.</p>
-<pre class="gdscript"><code>@tool
-extends CompositorEffect
-class_name PostProcessShader</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>@tool</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> CompositorEffect</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class_name</span> PostProcessShader</span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="op">[</span>GlobalClass<span class="op">,</span> Tool<span class="op">]</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">partial</span> <span class="kw">class</span> PostProcessShader <span class="op">:</span> CompositorEffect</span></code></pre></div>
 <p>Next we're going to define a constant for our shader template code. This is the boilerplate code that makes our compute shader work.</p>
-<pre class="gdscript"><code>const template_shader: String = &quot;&quot;&quot;
-#version 450
-
-// Invocations in the (x, y, z) dimension
-layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
-
-layout(rgba16f, set = 0, binding = 0) uniform image2D color_image;
-
-// Our push constant
-layout(push_constant, std430) uniform Params {
-    vec2 raster_size;
-    vec2 reserved;
-} params;
-
-// The code we want to execute in each invocation
-void main() {
-    ivec2 uv = ivec2(gl_GlobalInvocationID.xy);
-    ivec2 size = ivec2(params.raster_size);
-
-    if (uv.x &gt;= size.x || uv.y &gt;= size.y) {
-        return;
-    }
-
-    vec4 color = imageLoad(color_image, uv);
-
-    #COMPUTE_CODE
-
-    imageStore(color_image, uv, color);
-}
-&quot;&quot;&quot;</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> template_shader: String <span class="op">=</span> <span class="st">&quot;&quot;&quot;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="st">#version 450</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="st">// Invocations in the (x, y, z) dimension</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="st">layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="st">layout(rgba16f, set = 0, binding = 0) uniform image2D color_image;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="st">// Our push constant</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="st">layout(push_constant, std430) uniform Params {</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="st">    vec2 raster_size;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="st">    vec2 reserved;</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="st">} params;</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="st">// The code we want to execute in each invocation</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="st">void main() {</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="st">    ivec2 uv = ivec2(gl_GlobalInvocationID.xy);</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="st">    ivec2 size = ivec2(params.raster_size);</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="st">    if (uv.x &gt;= size.x || uv.y &gt;= size.y) {</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="st">        return;</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a><span class="st">    }</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="st">    vec4 color = imageLoad(color_image, uv);</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="st">    #COMPUTE_CODE</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="st">    imageStore(color_image, uv, color);</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="st">}</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;&quot;&quot;</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">const</span> <span class="dt">string</span> _templateShader <span class="op">=</span> @<span class="st">&quot;</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>#version <span class="dv">450</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -100,19 +100,19 @@ void main() {
 <p>The important bit here is that for every pixel on our screen, our <code>main</code> function is executed and inside of this we load the current color value of our pixel, execute our user code, and write our modified color back to our color image.</p>
 <p><code>#COMPUTE_CODE</code> gets replaced by our user code.</p>
 <p>In order to set our user code, we need an export variable. We'll also define a few script variables we'll be using:</p>
-<pre class="gdscript"><code>@export_multiline var shader_code: String = &quot;&quot;:
-    set(value):
-        mutex.lock()
-        shader_code = value
-        shader_is_dirty = true
-        mutex.unlock()
-
-var rd: RenderingDevice
-var shader: RID
-var pipeline: RID
-
-var mutex: Mutex = Mutex.new()
-var shader_is_dirty: bool = true</code></pre>
+<div class="sourceCode" id="cb5"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>@export_multiline <span class="kw">var</span> shader_code: String <span class="op">=</span> <span class="st">&quot;&quot;</span>:</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">set</span>(value):</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        mutex.<span class="fu">lock</span>()</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        shader_code <span class="op">=</span> value</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        shader_is_dirty <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        mutex.<span class="fu">unlock</span>()</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> rd: RenderingDevice</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> shader: RID</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> pipeline: RID</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> mutex: Mutex <span class="op">=</span> Mutex.<span class="fu">new</span>()</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> shader_is_dirty: bool <span class="op">=</span> <span class="va">true</span></span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">string</span> _shaderCode <span class="op">=</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="op">[</span><span class="fu">Export</span><span class="op">(</span>PropertyHint<span class="op">.</span><span class="fu">MultilineText</span><span class="op">)]</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">string</span> ShaderCode</span>
@@ -136,10 +136,10 @@ var shader_is_dirty: bool = true</code></pre>
 <p>Note the use of a ref in our code. Most of our implementation gets called from the rendering engine and thus runs within our rendering thread.</p>
 <p>We need to ensure that we set our new shader code, and mark our shader code as dirty, without our render thread accessing this data at the same time.</p>
 <p>Next we initialize our effect.</p>
-<pre class="gdscript"><code># Called when this resource is constructed.
-func _init():
-    effect_callback_type = EFFECT_CALLBACK_TYPE_POST_TRANSPARENT
-    rd = RenderingServer.get_rendering_device()</code></pre>
+<div class="sourceCode" id="cb7"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Called when this resource is constructed.</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_init</span>():</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    effect_callback_type <span class="op">=</span> EFFECT_CALLBACK_TYPE_POST_TRANSPARENT</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    rd <span class="op">=</span> RenderingServer.<span class="fu">get_rendering_device</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Called when this resource is constructed.</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="fu">PostProcessShader</span><span class="op">()</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
@@ -152,13 +152,13 @@ func _init():
 </blockquote>
 <p>We also get a reference to our rendering device, which will come in very handy.</p>
 <p>We also need to clean up after ourselves, for this we react to the <code>NOTIFICATION_PREDELETE</code> notification:</p>
-<pre class="gdscript"><code># System notifications, we want to react on the notification that
-# alerts us we are about to be destroyed.
-func _notification(what):
-    if what == NOTIFICATION_PREDELETE:
-        if shader.is_valid():
-            # Freeing our shader will also free any dependents such as the pipeline!
-            rd.free_rid(shader)</code></pre>
+<div class="sourceCode" id="cb9"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># System notifications, we want to react on the notification that</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"># alerts us we are about to be destroyed.</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_notification</span>(what):</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> what <span class="op">==</span> NOTIFICATION_PREDELETE:</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> shader.<span class="fu">is_valid</span>():</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Freeing our shader will also free any dependents such as the pipeline!</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>            rd.<span class="fu">free_rid</span>(shader)</span></code></pre></div>
 <div class="sourceCode" id="cb10"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">// System notifications, we want to react on the notification that</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co">// alerts us we are about to be destroyed.</span></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">override</span> <span class="dt">void</span> <span class="fu">_Notification</span><span class="op">(</span><span class="dt">int</span> what<span class="op">)</span></span>
@@ -176,50 +176,50 @@ func _notification(what):
 <p>Also note that we are not freeing our pipeline. The rendering device does dependency tracking and as the pipeline is dependent on the shader, it will be automatically freed when the shader is destructed.</p>
 <p>From this point onwards our code will run on the rendering thread.</p>
 <p>Our next step is a helper function that will recompile the shader if the user code was changed.</p>
-<pre class="gdscript"><code># Check if our shader has changed and needs to be recompiled.
-func _check_shader() -&gt; bool:
-    if not rd:
-        return false
-
-    var new_shader_code: String = &quot;&quot;
-
-    # Check if our shader is dirty.
-    mutex.lock()
-    if shader_is_dirty:
-        new_shader_code = shader_code
-        shader_is_dirty = false
-    mutex.unlock()
-
-    # We don&#39;t have a (new) shader?
-    if new_shader_code.is_empty():
-        return pipeline.is_valid()
-
-    # Apply template.
-    new_shader_code = _templateShader.replace(&quot;#COMPUTE_CODE&quot;, new_shader_code);
-
-    # Out with the old.
-    if shader.is_valid():
-        rd.free_rid(shader)
-        shader = RID()
-        pipeline = RID()
-
-    # In with the new.
-    var shader_source: RDShaderSource = RDShaderSource.new()
-    shader_source.language = RenderingDevice.SHADER_LANGUAGE_GLSL
-    shader_source.source_compute = new_shader_code
-    var shader_spirv: RDShaderSPIRV = rd.shader_compile_spirv_from_source(shader_source)
-
-    if shader_spirv.compile_error_compute != &quot;&quot;:
-        push_error(shader_spirv.compile_error_compute)
-        push_error(&quot;In: &quot; + new_shader_code)
-        return false
-
-    shader = rd.shader_create_from_spirv(shader_spirv)
-    if not shader.is_valid():
-        return false
-
-    pipeline = rd.compute_pipeline_create(shader)
-    return pipeline.is_valid()</code></pre>
+<div class="sourceCode" id="cb11"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Check if our shader has changed and needs to be recompiled.</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_check_shader</span>() <span class="op">-&gt;</span> bool:</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> rd:</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">false</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> new_shader_code: String <span class="op">=</span> <span class="st">&quot;&quot;</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Check if our shader is dirty.</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    mutex.<span class="fu">lock</span>()</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> shader_is_dirty:</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>        new_shader_code <span class="op">=</span> shader_code</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>        shader_is_dirty <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    mutex.<span class="fu">unlock</span>()</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># We don&#39;t have a (new) shader?</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> new_shader_code.<span class="fu">is_empty</span>():</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> pipeline.<span class="fu">is_valid</span>()</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Apply template.</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    new_shader_code <span class="op">=</span> <span class="co">_templateShader</span>.<span class="fu">replace</span>(<span class="st">&quot;#COMPUTE_CODE&quot;</span>, new_shader_code);</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Out with the old.</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> shader.<span class="fu">is_valid</span>():</span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>        rd.<span class="fu">free_rid</span>(shader)</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>        shader <span class="op">=</span> <span class="fu">RID</span>()</span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>        pipeline <span class="op">=</span> <span class="fu">RID</span>()</span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>    <span class="co"># In with the new.</span></span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> shader_source: RDShaderSource <span class="op">=</span> RDShaderSource.<span class="fu">new</span>()</span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a>    shader_source.language <span class="op">=</span> RenderingDevice.SHADER_LANGUAGE_GLSL</span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>    shader_source.source_compute <span class="op">=</span> new_shader_code</span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> shader_spirv: RDShaderSPIRV <span class="op">=</span> rd.<span class="fu">shader_compile_spirv_from_source</span>(shader_source)</span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> shader_spirv.compile_error_compute <span class="op">!=</span> <span class="st">&quot;&quot;</span>:</span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a>        <span class="bu">push_error</span>(shader_spirv.compile_error_compute)</span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a>        <span class="bu">push_error</span>(<span class="st">&quot;In: &quot;</span> <span class="op">+</span> new_shader_code)</span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">false</span></span>
+<span id="cb11-38"><a href="#cb11-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-39"><a href="#cb11-39" aria-hidden="true" tabindex="-1"></a>    shader <span class="op">=</span> rd.<span class="fu">shader_create_from_spirv</span>(shader_spirv)</span>
+<span id="cb11-40"><a href="#cb11-40" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> shader.<span class="fu">is_valid</span>():</span>
+<span id="cb11-41"><a href="#cb11-41" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">false</span></span>
+<span id="cb11-42"><a href="#cb11-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-43"><a href="#cb11-43" aria-hidden="true" tabindex="-1"></a>    pipeline <span class="op">=</span> rd.<span class="fu">compute_pipeline_create</span>(shader)</span>
+<span id="cb11-44"><a href="#cb11-44" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pipeline.<span class="fu">is_valid</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb12"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Check if our shader has changed and needs to be recompiled.</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">bool</span> <span class="fu">CheckShader</span><span class="op">()</span></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
@@ -285,51 +285,51 @@ func _check_shader() -&gt; bool:
 <p>This prevents precompiling and caching this shader which may be an issues on some platforms such as consoles. Note that the demo project comes with an alternative example where a <code>glsl</code> file contains the entire compute shader and this is used. Godot is able to precompile and cache the shader with this approach.</p>
 </blockquote>
 <p>Finally we need to implement our effect callback, the rendering engine will call this at the right stage of rendering.</p>
-<pre class="gdscript"><code># Called by the rendering thread every frame.
-func _render_callback(p_effect_callback_type, p_render_data):
-    if rd and p_effect_callback_type == EFFECT_CALLBACK_TYPE_POST_TRANSPARENT and _check_shader():
-        # Get our render scene buffers object, this gives us access to our render buffers.
-        # Note that implementation differs per renderer hence the need for the cast.
-        var render_scene_buffers: RenderSceneBuffersRD = p_render_data.get_render_scene_buffers()
-        if render_scene_buffers:
-            # Get our render size, this is the 3D render resolution!
-            var size = render_scene_buffers.get_internal_size()
-            if size.x == 0 and size.y == 0:
-                return
-
-            # We can use a compute shader here.
-            var x_groups = (size.x - 1) / 8 + 1
-            var y_groups = (size.y - 1) / 8 + 1
-            var z_groups = 1
-
-            # Push constant.
-            var push_constant: PackedFloat32Array = PackedFloat32Array()
-            push_constant.push_back(size.x)
-            push_constant.push_back(size.y)
-            push_constant.push_back(0.0)
-            push_constant.push_back(0.0)
-
-            # Loop through views just in case we&#39;re doing stereo rendering. No extra cost if this is mono.
-            var view_count = render_scene_buffers.get_view_count()
-            for view in range(view_count):
-                # Get the RID for our color image, we will be reading from and writing to it.
-                var input_image = render_scene_buffers.get_color_layer(view)
-
-                # Create a uniform set.
-                # This will be cached; the cache will be cleared if our viewport&#39;s configuration is changed.
-                var uniform: RDUniform = RDUniform.new()
-                uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE
-                uniform.binding = 0
-                uniform.add_id(input_image)
-                var uniform_set = UniformSetCacheRD.get_cache(shader, 0, [ uniform ])
-
-                # Run our compute shader.
-                var compute_list:= rd.compute_list_begin()
-                rd.compute_list_bind_compute_pipeline(compute_list, pipeline)
-                rd.compute_list_bind_uniform_set(compute_list, uniform_set, 0)
-                rd.compute_list_set_push_constant(compute_list, push_constant.to_byte_array(), push_constant.size() * 4)
-                rd.compute_list_dispatch(compute_list, x_groups, y_groups, z_groups)
-                rd.compute_list_end()</code></pre>
+<div class="sourceCode" id="cb13"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Called by the rendering thread every frame.</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_render_callback</span>(p_effect_callback_type, p_render_data):</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> rd <span class="kw">and</span> p_effect_callback_type <span class="op">==</span> EFFECT_CALLBACK_TYPE_POST_TRANSPARENT <span class="kw">and</span> <span class="fu">_check_shader</span>():</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Get our render scene buffers object, this gives us access to our render buffers.</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Note that implementation differs per renderer hence the need for the cast.</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> render_scene_buffers: RenderSceneBuffersRD <span class="op">=</span> p_render_data.<span class="fu">get_render_scene_buffers</span>()</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> render_scene_buffers:</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Get our render size, this is the 3D render resolution!</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> size <span class="op">=</span> render_scene_buffers.<span class="fu">get_internal_size</span>()</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> size.x <span class="op">==</span> <span class="dv">0</span> <span class="kw">and</span> size.y <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>                <span class="cf">return</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>            <span class="co"># We can use a compute shader here.</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> x_groups <span class="op">=</span> (size.x <span class="op">-</span> <span class="dv">1</span>) <span class="op">/</span> <span class="dv">8</span> <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> y_groups <span class="op">=</span> (size.y <span class="op">-</span> <span class="dv">1</span>) <span class="op">/</span> <span class="dv">8</span> <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> z_groups <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Push constant.</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> push_constant: PackedFloat32Array <span class="op">=</span> <span class="fu">PackedFloat32Array</span>()</span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>            push_constant.<span class="fu">push_back</span>(size.x)</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>            push_constant.<span class="fu">push_back</span>(size.y)</span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>            push_constant.<span class="fu">push_back</span>(<span class="fl">0.0</span>)</span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>            push_constant.<span class="fu">push_back</span>(<span class="fl">0.0</span>)</span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Loop through views just in case we&#39;re doing stereo rendering. No extra cost if this is mono.</span></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> view_count <span class="op">=</span> render_scene_buffers.<span class="fu">get_view_count</span>()</span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> view <span class="kw">in</span> <span class="bu">range</span>(view_count):</span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Get the RID for our color image, we will be reading from and writing to it.</span></span>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> input_image <span class="op">=</span> render_scene_buffers.<span class="fu">get_color_layer</span>(view)</span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Create a uniform set.</span></span>
+<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a>                <span class="co"># This will be cached; the cache will be cleared if our viewport&#39;s configuration is changed.</span></span>
+<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> uniform: RDUniform <span class="op">=</span> RDUniform.<span class="fu">new</span>()</span>
+<span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a>                uniform.uniform_type <span class="op">=</span> RenderingDevice.UNIFORM_TYPE_IMAGE</span>
+<span id="cb13-35"><a href="#cb13-35" aria-hidden="true" tabindex="-1"></a>                uniform.binding <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb13-36"><a href="#cb13-36" aria-hidden="true" tabindex="-1"></a>                uniform.<span class="fu">add_id</span>(input_image)</span>
+<span id="cb13-37"><a href="#cb13-37" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> uniform_set <span class="op">=</span> UniformSetCacheRD.<span class="fu">get_cache</span>(shader, <span class="dv">0</span>, [ uniform ])</span>
+<span id="cb13-38"><a href="#cb13-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-39"><a href="#cb13-39" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Run our compute shader.</span></span>
+<span id="cb13-40"><a href="#cb13-40" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> compute_list:<span class="op">=</span> rd.<span class="fu">compute_list_begin</span>()</span>
+<span id="cb13-41"><a href="#cb13-41" aria-hidden="true" tabindex="-1"></a>                rd.<span class="fu">compute_list_bind_compute_pipeline</span>(compute_list, pipeline)</span>
+<span id="cb13-42"><a href="#cb13-42" aria-hidden="true" tabindex="-1"></a>                rd.<span class="fu">compute_list_bind_uniform_set</span>(compute_list, uniform_set, <span class="dv">0</span>)</span>
+<span id="cb13-43"><a href="#cb13-43" aria-hidden="true" tabindex="-1"></a>                rd.<span class="fu">compute_list_set_push_constant</span>(compute_list, push_constant.<span class="fu">to_byte_array</span>(), push_constant.<span class="fu">size</span>() <span class="op">*</span> <span class="dv">4</span>)</span>
+<span id="cb13-44"><a href="#cb13-44" aria-hidden="true" tabindex="-1"></a>                rd.<span class="fu">compute_list_dispatch</span>(compute_list, x_groups, y_groups, z_groups)</span>
+<span id="cb13-45"><a href="#cb13-45" aria-hidden="true" tabindex="-1"></a>                rd.<span class="fu">compute_list_end</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb14"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Called by the rendering thread every frame.</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">override</span> <span class="dt">void</span> <span class="fu">_RenderCallback</span><span class="op">(</span><span class="dt">int</span> effectCallbackType<span class="op">,</span> RenderData renderData<span class="op">)</span></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>

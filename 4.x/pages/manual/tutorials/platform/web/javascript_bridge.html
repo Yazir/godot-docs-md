@@ -23,86 +23,86 @@
 <p>Sometimes, when exporting Godot for the Web, it might be necessary to interface with external JavaScript code like third-party SDKs, libraries, or simply to access browser features that are not directly exposed by Godot.</p>
 <p>The <code>JavaScriptBridge</code> singleton provides methods to wrap a native JavaScript object into a Godot ref that tries to feel natural in the context of Godot scripting (e.g. GDScript and C#).</p>
 <p>The ref method retrieves an object in the global scope.</p>
-<pre class="gdscript"><code>extends Node
-
-func _ready():
-    # Retrieve the `window.console` object.
-    var console = JavaScriptBridge.get_interface(&quot;console&quot;)
-    # Call the `window.console.log()` method.
-    console.log(&quot;test&quot;)</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Retrieve the `window.console` object.</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> console <span class="op">=</span> JavaScriptBridge.<span class="fu">get_interface</span>(<span class="st">&quot;console&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Call the `window.console.log()` method.</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    console.<span class="bu">log</span>(<span class="st">&quot;test&quot;</span>)</span></code></pre></div>
 <p>The ref creates a new object via the JavaScript <code>new</code> constructor.</p>
-<pre class="gdscript"><code>extends Node
-
-func _ready():
-    # Call the JavaScript `new` operator on the `window.Array` object.
-    # Passing 10 as argument to the constructor:
-    # JS: `new Array(10);`
-    var arr = JavaScriptBridge.create_object(&quot;Array&quot;, 10)
-    # Set the first element of the JavaScript array to the number 42.
-    arr[0] = 42
-    # Call the `pop` function on the JavaScript array.
-    arr.pop()
-    # Print the value of the `length` property of the array (9 after the pop).
-    print(arr.length)</code></pre>
+<div class="sourceCode" id="cb2"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Call the JavaScript `new` operator on the `window.Array` object.</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Passing 10 as argument to the constructor:</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="co"># JS: `new Array(10);`</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> arr <span class="op">=</span> JavaScriptBridge.<span class="fu">create_object</span>(<span class="st">&quot;Array&quot;</span>, <span class="dv">10</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Set the first element of the JavaScript array to the number 42.</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    arr[<span class="dv">0</span>] <span class="op">=</span> <span class="dv">42</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Call the `pop` function on the JavaScript array.</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    arr.<span class="fu">pop</span>()</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Print the value of the `length` property of the array (9 after the pop).</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(arr.length)</span></code></pre></div>
 <p>As you can see, by wrapping JavaScript objects into <code>JavaScriptObject</code> you can interact with them like they were native Godot objects, calling their methods, and retrieving (or even setting) their properties.</p>
 <p>Base types (int, floats, strings, booleans) are automatically converted (floats might lose precision when converted from Godot to JavaScript). Anything else (i.e. objects, arrays, functions) are seen as <code>JavaScriptObjects</code> themselves.</p>
 <h2 id="callbacks">Callbacks</h2>
 <p>Calling JavaScript code from Godot is nice, but sometimes you need to call a Godot function from JavaScript instead.</p>
 <p>This case is a bit more complicated. JavaScript relies on garbage collection, while Godot uses reference counting for memory management. This means you have to explicitly create callbacks (which are returned as <code>JavaScriptObjects</code> themselves) and you have to keep their reference.</p>
 <p>Arguments passed by JavaScript to the callback will be passed as a single Godot <code>Array</code>.</p>
-<pre class="gdscript"><code>extends Node
-
-# Here we create a reference to the `_my_callback` function (below).
-# This reference will be kept until the node is freed.
-var _callback_ref = JavaScriptBridge.create_callback(_my_callback)
-
-func _ready():
-    # Get the JavaScript `window` object.
-    var window = JavaScriptBridge.get_interface(&quot;window&quot;)
-    # Set the `window.onbeforeunload` DOM event listener.
-    window.onbeforeunload = _callback_ref
-
-func _my_callback(args):
-    # Get the first argument (the DOM event in our case).
-    var js_event = args[0]
-    # Call preventDefault and set the `returnValue` property of the DOM event.
-    js_event.preventDefault()
-    js_event.returnValue = &#39;&#39;</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Here we create a reference to the `_my_callback` function (below).</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># This reference will be kept until the node is freed.</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> <span class="co">_callback_ref</span> <span class="op">=</span> JavaScriptBridge.<span class="fu">create_callback</span>(<span class="co">_my_callback</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Get the JavaScript `window` object.</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> window <span class="op">=</span> JavaScriptBridge.<span class="fu">get_interface</span>(<span class="st">&quot;window&quot;</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Set the `window.onbeforeunload` DOM event listener.</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    window.onbeforeunload <span class="op">=</span> <span class="co">_callback_ref</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_my_callback</span>(args):</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Get the first argument (the DOM event in our case).</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> js_event <span class="op">=</span> args[<span class="dv">0</span>]</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Call preventDefault and set the `returnValue` property of the DOM event.</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    js_event.<span class="fu">preventDefault</span>()</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    js_event.returnValue <span class="op">=</span> <span class="st">&#39;&#39;</span></span></code></pre></div>
 <blockquote>
 <p><strong>Warning:</strong> Callback methods created via ref (<code>_my_callback</code> in the above example) <strong>must</strong> take exactly one ref argument, which is going to be the JavaScript <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/arguments">arguments object</a> converted to an array. Otherwise, the callback method will not be called.</p>
 </blockquote>
 <p>Here is another example that asks the user for the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API">Notification permission</a> and waits asynchronously to deliver a notification if the permission is granted:</p>
-<pre class="gdscript"><code>extends Node
-
-# Here we create a reference to the `_on_permissions` function (below).
-# This reference will be kept until the node is freed.
-var _permission_callback = JavaScriptBridge.create_callback(_on_permissions)
-
-func _ready():
-    # NOTE: This is done in `_ready` for simplicity, but SHOULD BE done in response
-    # to user input instead (e.g. during `_input`, or `button_pressed` event, etc.),
-    # otherwise it might not work.
-
-    # Get the `window.Notification` JavaScript object.
-    var notification = JavaScriptBridge.get_interface(&quot;Notification&quot;)
-    # Call the `window.Notification.requestPermission` method which returns a JavaScript
-    # Promise, and bind our callback to it.
-    notification.requestPermission().then(_permission_callback)
-
-func _on_permissions(args):
-    # The first argument of this callback is the string &quot;granted&quot; if the permission is granted.
-    var permission = args[0]
-    if permission == &quot;granted&quot;:
-        print(&quot;Permission granted, sending notification.&quot;)
-        # Create the notification: `new Notification(&quot;Hi there!&quot;)`
-        JavaScriptBridge.create_object(&quot;Notification&quot;, &quot;Hi there!&quot;)
-    else:
-        print(&quot;No notification permission.&quot;)</code></pre>
+<div class="sourceCode" id="cb4"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Here we create a reference to the `_on_permissions` function (below).</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># This reference will be kept until the node is freed.</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> <span class="co">_permission_callback</span> <span class="op">=</span> JavaScriptBridge.<span class="fu">create_callback</span>(<span class="co">_on_permissions</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># </span><span class="al">NOTE</span><span class="co">: This is done in `_ready` for simplicity, but SHOULD BE done in response</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># to user input instead (e.g. during `_input`, or `button_pressed` event, etc.),</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># otherwise it might not work.</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Get the `window.Notification` JavaScript object.</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> notification <span class="op">=</span> JavaScriptBridge.<span class="fu">get_interface</span>(<span class="st">&quot;Notification&quot;</span>)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Call the `window.Notification.requestPermission` method which returns a JavaScript</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Promise, and bind our callback to it.</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    notification.<span class="fu">requestPermission</span>().<span class="fu">then</span>(<span class="co">_permission_callback</span>)</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_permissions</span>(args):</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># The first argument of this callback is the string &quot;granted&quot; if the permission is granted.</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> permission <span class="op">=</span> args[<span class="dv">0</span>]</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> permission <span class="op">==</span> <span class="st">&quot;granted&quot;</span>:</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;Permission granted, sending notification.&quot;</span>)</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Create the notification: `new Notification(&quot;Hi there!&quot;)`</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>        JavaScriptBridge.<span class="fu">create_object</span>(<span class="st">&quot;Notification&quot;</span>, <span class="st">&quot;Hi there!&quot;</span>)</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;No notification permission.&quot;</span>)</span></code></pre></div>
 <h2 id="can-i-use-my-favorite-library">Can I use my favorite library?</h2>
 <p>You most likely can. First, you have to include your library in the page. You can customize the ref during export (see below), or even ref.</p>
 <p>In the example below, we customize the <code>Head Include</code> to add an external library (<a href="https://axios-http.com/">axios</a>) from a content delivery network, and a second <code>&lt;script&gt;</code> tag to define our own custom function:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode html"><code class="sourceCode html"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- Axios --&gt;</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span> <span class="er">src</span><span class="ot">=</span><span class="st">&quot;https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- Custom function --&gt;</span></span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="dt">&gt;</span></span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">myFunc</span>() {</span>
@@ -110,28 +110,28 @@ func _on_permissions(args):
 <span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span></code></pre></div>
 <p>We can then access both the library and the function from Godot, like we did in previous examples:</p>
-<pre class="gdscript"><code>extends Node
-
-# Here create a reference to the `_on_get` function (below).
-# This reference will be kept until the node is freed.
-var _callback = JavaScriptBridge.create_callback(_on_get)
-
-func _ready():
-    # Get the `window` object, where globally defined functions are.
-    var window = JavaScriptBridge.get_interface(&quot;window&quot;)
-    # Call the JavaScript `myFunc` function defined in the custom HTML head.
-    window.myFunc()
-    # Get the `axios` library (loaded from a CDN in the custom HTML head).
-    var axios = JavaScriptBridge.get_interface(&quot;axios&quot;)
-    # Make a GET request to the current location, and receive the callback when done.
-    axios.get(window.location.toString()).then(_callback)
-
-func _on_get(args):
-    OS.alert(&quot;On Get&quot;)</code></pre>
+<div class="sourceCode" id="cb6"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Here create a reference to the `_on_get` function (below).</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co"># This reference will be kept until the node is freed.</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> <span class="co">_callback</span> <span class="op">=</span> JavaScriptBridge.<span class="fu">create_callback</span>(<span class="co">_on_get</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Get the `window` object, where globally defined functions are.</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> window <span class="op">=</span> JavaScriptBridge.<span class="fu">get_interface</span>(<span class="st">&quot;window&quot;</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Call the JavaScript `myFunc` function defined in the custom HTML head.</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    window.<span class="fu">myFunc</span>()</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Get the `axios` library (loaded from a CDN in the custom HTML head).</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> axios <span class="op">=</span> JavaScriptBridge.<span class="fu">get_interface</span>(<span class="st">&quot;axios&quot;</span>)</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Make a GET request to the current location, and receive the callback when done.</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    axios.<span class="fu">get</span>(window.location.<span class="fu">toString</span>()).<span class="fu">then</span>(<span class="co">_callback</span>)</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_get</span>(args):</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    OS.<span class="fu">alert</span>(<span class="st">&quot;On Get&quot;</span>)</span></code></pre></div>
 <h2 id="the-eval-interface">The eval interface</h2>
 <p>The <code>eval</code> method works similarly to the JavaScript function of the same name. It takes a string as an argument and executes it as JavaScript code. This allows interacting with the browser in ways not possible with script languages integrated into Godot.</p>
-<pre class="gdscript"><code>func my_func():
-    JavaScriptBridge.eval(&quot;alert(&#39;Calling JavaScript per GDScript!&#39;);&quot;)</code></pre>
+<div class="sourceCode" id="cb7"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">my_func</span>():</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    JavaScriptBridge.<span class="fu">eval</span>(<span class="st">&quot;alert(&#39;Calling JavaScript per GDScript!&#39;);&quot;</span>)</span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">void</span> <span class="fu">MyFunc</span><span class="op">()</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    JavaScriptBridge<span class="op">.</span><span class="fu">Eval</span><span class="op">(</span><span class="st">&quot;alert(&#39;Calling JavaScript per C#!&#39;);&quot;</span><span class="op">)</span></span>
@@ -145,9 +145,9 @@ func _on_get(args):
 <li>JavaScript <code>ArrayBuffer</code>, <code>TypedArray</code>, and <code>DataView</code> are returned as ref</li>
 </ul>
 </blockquote>
-<pre class="gdscript"><code>func my_func2():
-    var js_return = JavaScriptBridge.eval(&quot;var myNumber = 1; myNumber + 2;&quot;)
-    print(js_return) # prints &#39;3.0&#39;</code></pre>
+<div class="sourceCode" id="cb9"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">my_func2</span>():</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> js_return <span class="op">=</span> JavaScriptBridge.<span class="fu">eval</span>(<span class="st">&quot;var myNumber = 1; myNumber + 2;&quot;</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(js_return) <span class="co"># prints &#39;3.0&#39;</span></span></code></pre></div>
 <div class="sourceCode" id="cb10"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">void</span> <span class="fu">MyFunc2</span><span class="op">()</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">var</span> jsReturn <span class="op">=</span> JavaScriptBridge<span class="op">.</span><span class="fu">Eval</span><span class="op">(</span><span class="st">&quot;var myNumber = 1; myNumber + 2;&quot;</span><span class="op">);</span></span>
@@ -155,13 +155,13 @@ func _on_get(args):
 <span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Any other JavaScript value is returned as <code>null</code>.</p>
 <p>HTML5 export templates may be ref without support for the singleton to improve security. With such templates, and on platforms other than HTML5, calling <code>JavaScriptBridge.eval</code> will also return <code>null</code>. The availability of the singleton can be checked with the <code>web</code> ref:</p>
-<pre class="gdscript"><code>func my_func3():
-    if OS.has_feature(&#39;web&#39;):
-        JavaScriptBridge.eval(&quot;&quot;&quot;
-            console.log(&#39;The JavaScriptBridge singleton is available&#39;)
-        &quot;&quot;&quot;)
-    else:
-        print(&quot;The JavaScriptBridge singleton is NOT available&quot;)</code></pre>
+<div class="sourceCode" id="cb11"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">my_func3</span>():</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> OS.<span class="fu">has_feature</span>(<span class="st">&#39;web&#39;</span>):</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>        JavaScriptBridge.<span class="fu">eval</span>(<span class="st">&quot;&quot;&quot;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="st">            console.log(&#39;The JavaScriptBridge singleton is available&#39;)</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="st">        &quot;&quot;&quot;</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;The JavaScriptBridge singleton is NOT available&quot;</span>)</span></code></pre></div>
 <div class="sourceCode" id="cb12"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">void</span> <span class="fu">MyFunc3</span><span class="op">()</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">if</span> <span class="op">(</span>OS<span class="op">.</span><span class="fu">HasFeature</span><span class="op">(</span><span class="st">&quot;web&quot;</span><span class="op">))</span></span>
@@ -177,10 +177,10 @@ func _on_get(args):
 <p><strong>Tip:</strong> GDScript's multi-line strings, surrounded by 3 quotes <code>"""</code> as in <code>my_func3()</code> above, are useful to keep JavaScript code readable.</p>
 </blockquote>
 <p>The <code>eval</code> method also accepts a second, optional Boolean argument, which specifies whether to execute the code in the global execution context, defaulting to <code>false</code> to prevent polluting the global namespace:</p>
-<pre class="gdscript"><code>func my_func4():
-    # execute in global execution context,
-    # thus adding a new JavaScript global variable `SomeGlobal`
-    JavaScriptBridge.eval(&quot;var SomeGlobal = {};&quot;, true)</code></pre>
+<div class="sourceCode" id="cb13"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">my_func4</span>():</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="co"># execute in global execution context,</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># thus adding a new JavaScript global variable `SomeGlobal`</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    JavaScriptBridge.<span class="fu">eval</span>(<span class="st">&quot;var SomeGlobal = </span><span class="sc">{}</span><span class="st">;&quot;</span>, <span class="va">true</span>)</span></code></pre></div>
 <div class="sourceCode" id="cb14"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">void</span> <span class="fu">MyFunc4</span><span class="op">()</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// execute in global execution context,</span></span>
@@ -191,33 +191,33 @@ func _on_get(args):
 <p>Downloading files (e.g. a save game) from the Godot Web export to the user's computer can be done by directly interacting with JavaScript, but given it is a very common use case, Godot exposes this functionality to scripting via a dedicated ref function which lets you download any generated buffer.</p>
 <p>Here is a minimal example on how to use it:</p>
 <p>extends Node</p>
-<pre class="gdscript"><code>func _ready():
-    # Asks the user download a file called &quot;hello.txt&quot; whose content will be the string &quot;Hello&quot;.
-    JavaScriptBridge.download_buffer(&quot;Hello&quot;.to_utf8_buffer(), &quot;hello.txt&quot;)</code></pre>
+<div class="sourceCode" id="cb15"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Asks the user download a file called &quot;hello.txt&quot; whose content will be the string &quot;Hello&quot;.</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    JavaScriptBridge.<span class="fu">download_buffer</span>(<span class="st">&quot;Hello&quot;</span>.<span class="fu">to_utf8_buffer</span>(), <span class="st">&quot;hello.txt&quot;</span>)</span></code></pre></div>
 <p>And here is a more complete example on how to download a previously saved file:</p>
-<pre class="gdscript"><code>extends Node
-
-# Open a file for reading and download it via the JavaScript singleton.
-func _download_file(path):
-    var file = FileAccess.open(path, FileAccess.READ)
-    if file == null:
-        push_error(&quot;Failed to load file&quot;)
-        return
-    # Get the file name.
-    var fname = path.get_file()
-    # Read the whole file to memory.
-    var buffer = file.get_buffer(file.get_len())
-    # Prompt the user to download the file (will have the same name as the input file).
-    JavaScriptBridge.download_buffer(buffer, fname)
-
-func _ready():
-    # Create a temporary file.
-    var config = ConfigFile.new()
-    config.set_value(&quot;option&quot;, &quot;one&quot;, false)
-    config.save(&quot;/tmp/test.cfg&quot;)
-
-    # Download it
-    _download_file(&quot;/tmp/test.cfg&quot;)</code></pre>
+<div class="sourceCode" id="cb16"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Open a file for reading and download it via the JavaScript singleton.</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_download_file</span>(path):</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> file <span class="op">=</span> FileAccess.<span class="fu">open</span>(path, FileAccess.READ)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> file <span class="op">==</span> <span class="va">null</span>:</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">push_error</span>(<span class="st">&quot;Failed to load file&quot;</span>)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Get the file name.</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> fname <span class="op">=</span> path.<span class="fu">get_file</span>()</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Read the whole file to memory.</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> buffer <span class="op">=</span> file.<span class="fu">get_buffer</span>(file.<span class="fu">get_len</span>())</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Prompt the user to download the file (will have the same name as the input file).</span></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>    JavaScriptBridge.<span class="fu">download_buffer</span>(buffer, fname)</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create a temporary file.</span></span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> config <span class="op">=</span> ConfigFile.<span class="fu">new</span>()</span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>    config.<span class="fu">set_value</span>(<span class="st">&quot;option&quot;</span>, <span class="st">&quot;one&quot;</span>, <span class="va">false</span>)</span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a>    config.<span class="fu">save</span>(<span class="st">&quot;/tmp/test.cfg&quot;</span>)</span>
+<span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-22"><a href="#cb16-22" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Download it</span></span>
+<span id="cb16-23"><a href="#cb16-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">_download_file</span>(<span class="st">&quot;/tmp/test.cfg&quot;</span>)</span></code></pre></div>
 
 </main>
 <script>window.SITE_ROOT = "../../../../";</script>

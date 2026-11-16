@@ -83,17 +83,17 @@
 </ul>
 <h2 id="starting-vr">Starting VR</h2>
 <p>Now that we have gone over the VR nodes, let's start working on the project. While in <code>Game.tscn</code>, select the <code>Game</code> node and make a new script called <code>Game.gd</code>. In the <code>Game.gd</code> file, add the following code:</p>
-<pre class="gdscript"><code>extends Spatial
-
-func _ready():
-    var VR = ARVRServer.find_interface(&quot;OpenVR&quot;)
-    if VR and VR.initialize():
-        get_viewport().arvr = true
-
-        OS.vsync_enabled = false
-        Engine.target_fps = 90
-        # Also, the physics FPS in the project settings is also 90 FPS. This makes the physics
-        # run at the same frame rate as the display, which makes things look smoother in VR!</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Spatial</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> VR <span class="op">=</span> ARVRServer.<span class="fu">find_interface</span>(<span class="st">&quot;OpenVR&quot;</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> VR <span class="kw">and</span> VR.<span class="fu">initialize</span>():</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="fu">get_viewport</span>().arvr <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        OS.vsync_enabled <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        Engine.target_fps <span class="op">=</span> <span class="dv">90</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Also, the physics FPS in the project settings is also 90 FPS. This makes the physics</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        <span class="co"># run at the same frame rate as the display, which makes things look smoother in VR!</span></span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> Godot<span class="op">;</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> System<span class="op">;</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -148,291 +148,291 @@ func _ready():
 <p>If you do this, all the code copied will be using spaces instead of tabs.</p>
 <p>To convert the spaces to tabs in the script editor, click the <code>Edit</code> menu and select <code>Convert Indent To Tabs</code>. This will convert all the spaces into tabs. You can select <code>Convert Indent To Spaces</code> to convert tabs back into spaces.</p>
 </blockquote>
-<pre class="gdscript"><code>extends ARVRController
-
-var controller_velocity = Vector3(0,0,0)
-var prior_controller_position = Vector3(0,0,0)
-var prior_controller_velocities = []
-
-var held_object = null
-var held_object_data = {&quot;mode&quot;:RigidBody.MODE_RIGID, &quot;layer&quot;:1, &quot;mask&quot;:1}
-
-var grab_area
-var grab_raycast
-
-var grab_mode = &quot;AREA&quot;
-var grab_pos_node
-
-var hand_mesh
-var hand_pickup_drop_sound
-
-var teleport_pos = Vector3.ZERO
-var teleport_mesh
-var teleport_button_down
-var teleport_raycast
-
-# A constant to define the dead zone for both the trackpad and the joystick.
-# See https://web.archive.org/web/20191208161810/http://www.third-helix.com/2013/04/12/doing-thumbstick-dead-zones-right.html
-# for more information on what dead zones are, and how we are using them in this project.
-const CONTROLLER_DEADZONE = 0.65
-
-const MOVEMENT_SPEED = 1.5
-
-const CONTROLLER_RUMBLE_FADE_SPEED = 2.0
-
-var directional_movement = false
-
-
-func _ready():
-    # Ignore the warnings the from the connect function calls.
-    # (We will not need the returned values for this tutorial)
-    # warning-ignore-all:return_value_discarded
-
-    teleport_raycast = get_node(&quot;RayCast&quot;)
-
-    teleport_mesh = get_tree().root.get_node(&quot;Game/Teleport_Mesh&quot;)
-
-    teleport_button_down = false
-    teleport_mesh.visible = false
-    teleport_raycast.visible = false
-
-    grab_area = get_node(&quot;Area&quot;)
-    grab_raycast = get_node(&quot;Grab_Cast&quot;)
-    grab_pos_node = get_node(&quot;Grab_Pos&quot;)
-
-    grab_mode = &quot;AREA&quot;
-    grab_raycast.visible = false
-
-    get_node(&quot;Sleep_Area&quot;).connect(&quot;body_entered&quot;, self, &quot;sleep_area_entered&quot;)
-    get_node(&quot;Sleep_Area&quot;).connect(&quot;body_exited&quot;, self, &quot;sleep_area_exited&quot;)
-
-    hand_mesh = get_node(&quot;Hand&quot;)
-    hand_pickup_drop_sound = get_node(&quot;AudioStreamPlayer3D&quot;)
-
-    connect(&quot;button_pressed&quot;, self, &quot;button_pressed&quot;)
-    connect(&quot;button_release&quot;, self, &quot;button_released&quot;)
-
-
-func _physics_process(delta):
-    if rumble &gt; 0:
-        rumble -= delta * CONTROLLER_RUMBLE_FADE_SPEED
-        if rumble &lt; 0:
-            rumble = 0
-
-    if teleport_button_down == true:
-        teleport_raycast.force_raycast_update()
-        if teleport_raycast.is_colliding():
-            if teleport_raycast.get_collider() is StaticBody:
-                if teleport_raycast.get_collision_normal().y &gt;= 0.85:
-                    teleport_pos = teleport_raycast.get_collision_point()
-                    teleport_mesh.global_transform.origin = teleport_pos
-
-
-    if get_is_active() == true:
-        _physics_process_update_controller_velocity(delta)
-
-    if held_object != null:
-        var held_scale = held_object.scale
-        held_object.global_transform = grab_pos_node.global_transform
-        held_object.scale = held_scale
-
-    _physics_process_directional_movement(delta);
-
-
-func _physics_process_update_controller_velocity(delta):
-    controller_velocity = Vector3(0,0,0)
-
-    if prior_controller_velocities.size() &gt; 0:
-        for vel in prior_controller_velocities:
-            controller_velocity += vel
-
-        controller_velocity = controller_velocity / prior_controller_velocities.size()
-
-    var relative_controller_position = (global_transform.origin - prior_controller_position)
-
-    controller_velocity += relative_controller_position
-
-    prior_controller_velocities.append(relative_controller_position)
-
-    prior_controller_position = global_transform.origin
-
-    controller_velocity /= delta;
-
-    if prior_controller_velocities.size() &gt; 30:
-        prior_controller_velocities.remove(0)
-
-
-func _physics_process_directional_movement(delta):
-    var trackpad_vector = Vector2(-get_joystick_axis(1), get_joystick_axis(0))
-    var joystick_vector = Vector2(-get_joystick_axis(5), get_joystick_axis(4))
-
-    if trackpad_vector.length() &lt; CONTROLLER_DEADZONE:
-        trackpad_vector = Vector2(0,0)
-    else:
-        trackpad_vector = trackpad_vector.normalized() * ((trackpad_vector.length() - CONTROLLER_DEADZONE) / (1 - CONTROLLER_DEADZONE))
-
-    if joystick_vector.length() &lt; CONTROLLER_DEADZONE:
-        joystick_vector = Vector2(0,0)
-    else:
-        joystick_vector = joystick_vector.normalized() * ((joystick_vector.length() - CONTROLLER_DEADZONE) / (1 - CONTROLLER_DEADZONE))
-
-    var forward_direction = get_parent().get_node(&quot;Player_Camera&quot;).global_transform.basis.z.normalized()
-    var right_direction = get_parent().get_node(&quot;Player_Camera&quot;).global_transform.basis.x.normalized()
-
-    # Because the trackpad and the joystick will both move the player, we can add them together and normalize
-    # the result, giving the combined movement direction
-    var movement_vector = (trackpad_vector + joystick_vector).normalized()
-
-    var movement_forward = forward_direction * movement_vector.x * delta * MOVEMENT_SPEED
-    var movement_right = right_direction * movement_vector.y * delta * MOVEMENT_SPEED
-
-    movement_forward.y = 0
-    movement_right.y = 0
-
-    if movement_right.length() &gt; 0 or movement_forward.length() &gt; 0:
-        get_parent().global_translate(movement_right + movement_forward)
-        directional_movement = true
-    else:
-        directional_movement = false
-
-
-func button_pressed(button_index):
-    if button_index == 15:
-        _on_button_pressed_trigger()
-
-    if button_index == 2:
-        _on_button_pressed_grab()
-
-    if button_index == 1:
-        _on_button_pressed_menu()
-
-
-func _on_button_pressed_trigger():
-    if held_object == null:
-        if teleport_mesh.visible == false:
-            teleport_button_down = true
-            teleport_mesh.visible = true
-            teleport_raycast.visible = true
-    else:
-        if held_object is VR_Interactable_Rigidbody:
-            held_object.interact()
-
-
-func _on_button_pressed_grab():
-    if teleport_button_down == true:
-        return
-
-    if held_object == null:
-        _pickup_rigidbody()
-    else:
-        _throw_rigidbody()
-
-    hand_pickup_drop_sound.play()
-
-
-func _pickup_rigidbody():
-    var rigid_body = null
-
-    if grab_mode == &quot;AREA&quot;:
-        var bodies = grab_area.get_overlapping_bodies()
-        if len(bodies) &gt; 0:
-            for body in bodies:
-                if body is RigidBody:
-                    if !(&quot;NO_PICKUP&quot; in body):
-                        rigid_body = body
-                        break
-
-    elif grab_mode == &quot;RAYCAST&quot;:
-        grab_raycast.force_raycast_update()
-        if grab_raycast.is_colliding():
-            var body = grab_raycast.get_collider()
-            if body is RigidBody:
-                if !(&quot;NO_PICKUP&quot; in body):
-                    rigid_body = body
-
-
-    if rigid_body != null:
-
-        held_object = rigid_body
-
-        held_object_data[&quot;mode&quot;] = held_object.mode
-        held_object_data[&quot;layer&quot;] = held_object.collision_layer
-        held_object_data[&quot;mask&quot;] = held_object.collision_mask
-
-        held_object.mode = RigidBody.MODE_STATIC
-        held_object.collision_layer = 0
-        held_object.collision_mask = 0
-
-        hand_mesh.visible = false
-        grab_raycast.visible = false
-
-        if held_object is VR_Interactable_Rigidbody:
-            held_object.controller = self
-            held_object.picked_up()
-
-
-func _throw_rigidbody():
-    if held_object == null:
-        return
-
-    held_object.mode = held_object_data[&quot;mode&quot;]
-    held_object.collision_layer = held_object_data[&quot;layer&quot;]
-    held_object.collision_mask = held_object_data[&quot;mask&quot;]
-
-    held_object.apply_impulse(Vector3(0, 0, 0), controller_velocity)
-
-    if held_object is VR_Interactable_Rigidbody:
-        held_object.dropped()
-        held_object.controller = null
-
-    held_object = null
-    hand_mesh.visible = true
-
-    if grab_mode == &quot;RAYCAST&quot;:
-        grab_raycast.visible = true
-
-
-func _on_button_pressed_menu():
-    if grab_mode == &quot;AREA&quot;:
-        grab_mode = &quot;RAYCAST&quot;
-        if held_object == null:
-            grab_raycast.visible = true
-
-    elif grab_mode == &quot;RAYCAST&quot;:
-        grab_mode = &quot;AREA&quot;
-        grab_raycast.visible = false
-
-
-func button_released(button_index):
-    if button_index == 15:
-        _on_button_released_trigger()
-
-
-func _on_button_released_trigger():
-    if teleport_button_down == true:
-
-        if teleport_pos != null and teleport_mesh.visible == true:
-            var camera_offset = get_parent().get_node(&quot;Player_Camera&quot;).global_transform.origin - get_parent().global_transform.origin
-            camera_offset.y = 0
-
-            get_parent().global_transform.origin = teleport_pos - camera_offset
-
-        teleport_button_down = false
-        teleport_mesh.visible = false
-        teleport_raycast.visible = false
-        teleport_pos = null
-
-
-func sleep_area_entered(body):
-    if &quot;can_sleep&quot; in body:
-        body.can_sleep = false
-        body.sleeping = false
-
-
-func sleep_area_exited(body):
-    if &quot;can_sleep&quot; in body:
-        # Allow the CollisionBody to sleep by setting the &quot;can_sleep&quot; variable to true
-        body.can_sleep = true</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> ARVRController</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> controller_velocity <span class="op">=</span> <span class="fu">Vector3</span>(<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> prior_controller_position <span class="op">=</span> <span class="fu">Vector3</span>(<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> prior_controller_velocities <span class="op">=</span> []</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> held_object <span class="op">=</span> <span class="va">null</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> held_object_data <span class="op">=</span> {<span class="st">&quot;mode&quot;</span>:RigidBody.MODE_RIGID, <span class="st">&quot;layer&quot;</span>:<span class="dv">1</span>, <span class="st">&quot;mask&quot;</span>:<span class="dv">1</span>}</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> grab_area</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> grab_raycast</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> grab_mode <span class="op">=</span> <span class="st">&quot;AREA&quot;</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> grab_pos_node</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> hand_mesh</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> hand_pickup_drop_sound</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> teleport_pos <span class="op">=</span> Vector3.ZERO</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> teleport_mesh</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> teleport_button_down</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> teleport_raycast</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="co"># A constant to define the dead zone for both the trackpad and the joystick.</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a><span class="co"># See https://web.archive.org/web/20191208161810/http://www.third-helix.com/2013/04/12/doing-thumbstick-dead-zones-right.html</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="co"># for more information on what dead zones are, and how we are using them in this project.</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> CONTROLLER_DEADZONE <span class="op">=</span> <span class="fl">0.65</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> MOVEMENT_SPEED <span class="op">=</span> <span class="fl">1.5</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> CONTROLLER_RUMBLE_FADE_SPEED <span class="op">=</span> <span class="fl">2.0</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> directional_movement <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Ignore the warnings the from the connect function calls.</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>    <span class="co"># (We will not need the returned values for this tutorial)</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>    <span class="co"># warning-ignore-all:return_value_discarded</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>    teleport_raycast <span class="op">=</span> <span class="fu">get_node</span>(<span class="st">&quot;RayCast&quot;</span>)</span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>    teleport_mesh <span class="op">=</span> <span class="fu">get_tree</span>().root.<span class="fu">get_node</span>(<span class="st">&quot;Game/Teleport_Mesh&quot;</span>)</span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>    teleport_button_down <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>    teleport_mesh.visible <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>    teleport_raycast.visible <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>    grab_area <span class="op">=</span> <span class="fu">get_node</span>(<span class="st">&quot;Area&quot;</span>)</span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>    grab_raycast <span class="op">=</span> <span class="fu">get_node</span>(<span class="st">&quot;Grab_Cast&quot;</span>)</span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>    grab_pos_node <span class="op">=</span> <span class="fu">get_node</span>(<span class="st">&quot;Grab_Pos&quot;</span>)</span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>    grab_mode <span class="op">=</span> <span class="st">&quot;AREA&quot;</span></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>    grab_raycast.visible <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>    <span class="fu">get_node</span>(<span class="st">&quot;Sleep_Area&quot;</span>).<span class="bu">connect</span>(<span class="st">&quot;body_entered&quot;</span>, <span class="va">self</span>, <span class="st">&quot;sleep_area_entered&quot;</span>)</span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>    <span class="fu">get_node</span>(<span class="st">&quot;Sleep_Area&quot;</span>).<span class="bu">connect</span>(<span class="st">&quot;body_exited&quot;</span>, <span class="va">self</span>, <span class="st">&quot;sleep_area_exited&quot;</span>)</span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>    hand_mesh <span class="op">=</span> <span class="fu">get_node</span>(<span class="st">&quot;Hand&quot;</span>)</span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>    hand_pickup_drop_sound <span class="op">=</span> <span class="fu">get_node</span>(<span class="st">&quot;AudioStreamPlayer3D&quot;</span>)</span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a>    <span class="bu">connect</span>(<span class="st">&quot;button_pressed&quot;</span>, <span class="va">self</span>, <span class="st">&quot;button_pressed&quot;</span>)</span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>    <span class="bu">connect</span>(<span class="st">&quot;button_release&quot;</span>, <span class="va">self</span>, <span class="st">&quot;button_released&quot;</span>)</span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_physics_process</span>(delta):</span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> rumble <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>        rumble <span class="op">-=</span> delta <span class="op">*</span> CONTROLLER_RUMBLE_FADE_SPEED</span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> rumble <span class="op">&lt;</span> <span class="dv">0</span>:</span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>            rumble <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> teleport_button_down <span class="op">==</span> <span class="va">true</span>:</span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>        teleport_raycast.<span class="fu">force_raycast_update</span>()</span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> teleport_raycast.<span class="fu">is_colliding</span>():</span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> teleport_raycast.<span class="fu">get_collider</span>() <span class="kw">is</span> StaticBody:</span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> teleport_raycast.<span class="fu">get_collision_normal</span>().y <span class="op">&gt;=</span> <span class="fl">0.85</span>:</span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a>                    teleport_pos <span class="op">=</span> teleport_raycast.<span class="fu">get_collision_point</span>()</span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a>                    teleport_mesh.global_transform.origin <span class="op">=</span> teleport_pos</span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="fu">get_is_active</span>() <span class="op">==</span> <span class="va">true</span>:</span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a>        <span class="fu">_physics_process_update_controller_velocity</span>(delta)</span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> held_object <span class="op">!=</span> <span class="va">null</span>:</span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> held_scale <span class="op">=</span> held_object.scale</span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a>        held_object.global_transform <span class="op">=</span> grab_pos_node.global_transform</span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a>        held_object.scale <span class="op">=</span> held_scale</span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a>    <span class="fu">_physics_process_directional_movement</span>(delta);</span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_physics_process_update_controller_velocity</span>(delta):</span>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a>    controller_velocity <span class="op">=</span> <span class="fu">Vector3</span>(<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>)</span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> prior_controller_velocities.<span class="fu">size</span>() <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> vel <span class="kw">in</span> prior_controller_velocities:</span>
+<span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a>            controller_velocity <span class="op">+=</span> vel</span>
+<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a>        controller_velocity <span class="op">=</span> controller_velocity <span class="op">/</span> prior_controller_velocities.<span class="fu">size</span>()</span>
+<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> relative_controller_position <span class="op">=</span> (global_transform.origin <span class="op">-</span> prior_controller_position)</span>
+<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a>    controller_velocity <span class="op">+=</span> relative_controller_position</span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a>    prior_controller_velocities.<span class="fu">append</span>(relative_controller_position)</span>
+<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a>    prior_controller_position <span class="op">=</span> global_transform.origin</span>
+<span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a>    controller_velocity <span class="op">/=</span> delta;</span>
+<span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> prior_controller_velocities.<span class="fu">size</span>() <span class="op">&gt;</span> <span class="dv">30</span>:</span>
+<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a>        prior_controller_velocities.<span class="fu">remove</span>(<span class="dv">0</span>)</span>
+<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_physics_process_directional_movement</span>(delta):</span>
+<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> trackpad_vector <span class="op">=</span> <span class="fu">Vector2</span>(<span class="op">-</span><span class="fu">get_joystick_axis</span>(<span class="dv">1</span>), <span class="fu">get_joystick_axis</span>(<span class="dv">0</span>))</span>
+<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> joystick_vector <span class="op">=</span> <span class="fu">Vector2</span>(<span class="op">-</span><span class="fu">get_joystick_axis</span>(<span class="dv">5</span>), <span class="fu">get_joystick_axis</span>(<span class="dv">4</span>))</span>
+<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> trackpad_vector.<span class="fu">length</span>() <span class="op">&lt;</span> CONTROLLER_DEADZONE:</span>
+<span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a>        trackpad_vector <span class="op">=</span> <span class="fu">Vector2</span>(<span class="dv">0</span>,<span class="dv">0</span>)</span>
+<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a>        trackpad_vector <span class="op">=</span> trackpad_vector.<span class="fu">normalized</span>() <span class="op">*</span> ((trackpad_vector.<span class="fu">length</span>() <span class="op">-</span> CONTROLLER_DEADZONE) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> CONTROLLER_DEADZONE))</span>
+<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> joystick_vector.<span class="fu">length</span>() <span class="op">&lt;</span> CONTROLLER_DEADZONE:</span>
+<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a>        joystick_vector <span class="op">=</span> <span class="fu">Vector2</span>(<span class="dv">0</span>,<span class="dv">0</span>)</span>
+<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a>        joystick_vector <span class="op">=</span> joystick_vector.<span class="fu">normalized</span>() <span class="op">*</span> ((joystick_vector.<span class="fu">length</span>() <span class="op">-</span> CONTROLLER_DEADZONE) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> CONTROLLER_DEADZONE))</span>
+<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> forward_direction <span class="op">=</span> <span class="fu">get_parent</span>().<span class="fu">get_node</span>(<span class="st">&quot;Player_Camera&quot;</span>).global_transform.basis.z.<span class="fu">normalized</span>()</span>
+<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> right_direction <span class="op">=</span> <span class="fu">get_parent</span>().<span class="fu">get_node</span>(<span class="st">&quot;Player_Camera&quot;</span>).global_transform.basis.x.<span class="fu">normalized</span>()</span>
+<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Because the trackpad and the joystick will both move the player, we can add them together and normalize</span></span>
+<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a>    <span class="co"># the result, giving the combined movement direction</span></span>
+<span id="cb3-134"><a href="#cb3-134" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> movement_vector <span class="op">=</span> (trackpad_vector <span class="op">+</span> joystick_vector).<span class="fu">normalized</span>()</span>
+<span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-136"><a href="#cb3-136" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> movement_forward <span class="op">=</span> forward_direction <span class="op">*</span> movement_vector.x <span class="op">*</span> delta <span class="op">*</span> MOVEMENT_SPEED</span>
+<span id="cb3-137"><a href="#cb3-137" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> movement_right <span class="op">=</span> right_direction <span class="op">*</span> movement_vector.y <span class="op">*</span> delta <span class="op">*</span> MOVEMENT_SPEED</span>
+<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a>    movement_forward.y <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a>    movement_right.y <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb3-141"><a href="#cb3-141" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> movement_right.<span class="fu">length</span>() <span class="op">&gt;</span> <span class="dv">0</span> <span class="kw">or</span> movement_forward.<span class="fu">length</span>() <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb3-143"><a href="#cb3-143" aria-hidden="true" tabindex="-1"></a>        <span class="fu">get_parent</span>().<span class="fu">global_translate</span>(movement_right <span class="op">+</span> movement_forward)</span>
+<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a>        directional_movement <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a>        directional_movement <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">button_pressed</span>(button_index):</span>
+<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> button_index <span class="op">==</span> <span class="dv">15</span>:</span>
+<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a>        <span class="fu">_on_button_pressed_trigger</span>()</span>
+<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> button_index <span class="op">==</span> <span class="dv">2</span>:</span>
+<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a>        <span class="fu">_on_button_pressed_grab</span>()</span>
+<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> button_index <span class="op">==</span> <span class="dv">1</span>:</span>
+<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a>        <span class="fu">_on_button_pressed_menu</span>()</span>
+<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_button_pressed_trigger</span>():</span>
+<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> held_object <span class="op">==</span> <span class="va">null</span>:</span>
+<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> teleport_mesh.visible <span class="op">==</span> <span class="va">false</span>:</span>
+<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a>            teleport_button_down <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a>            teleport_mesh.visible <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a>            teleport_raycast.visible <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> held_object <span class="kw">is</span> VR_Interactable_Rigidbody:</span>
+<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a>            held_object.<span class="fu">interact</span>()</span>
+<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_button_pressed_grab</span>():</span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> teleport_button_down <span class="op">==</span> <span class="va">true</span>:</span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> held_object <span class="op">==</span> <span class="va">null</span>:</span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>        <span class="fu">_pickup_rigidbody</span>()</span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a>        <span class="fu">_throw_rigidbody</span>()</span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>    hand_pickup_drop_sound.<span class="fu">play</span>()</span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_pickup_rigidbody</span>():</span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> rigid_body <span class="op">=</span> <span class="va">null</span></span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> grab_mode <span class="op">==</span> <span class="st">&quot;AREA&quot;</span>:</span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> bodies <span class="op">=</span> grab_area.<span class="fu">get_overlapping_bodies</span>()</span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="bu">len</span>(bodies) <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> body <span class="kw">in</span> bodies:</span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> body <span class="kw">is</span> RigidBody:</span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> <span class="op">!</span>(<span class="st">&quot;NO_PICKUP&quot;</span> <span class="kw">in</span> body):</span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>                        rigid_body <span class="op">=</span> body</span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>                        <span class="cf">break</span></span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> grab_mode <span class="op">==</span> <span class="st">&quot;RAYCAST&quot;</span>:</span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>        grab_raycast.<span class="fu">force_raycast_update</span>()</span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> grab_raycast.<span class="fu">is_colliding</span>():</span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> body <span class="op">=</span> grab_raycast.<span class="fu">get_collider</span>()</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> body <span class="kw">is</span> RigidBody:</span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> <span class="op">!</span>(<span class="st">&quot;NO_PICKUP&quot;</span> <span class="kw">in</span> body):</span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a>                    rigid_body <span class="op">=</span> body</span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> rigid_body <span class="op">!=</span> <span class="va">null</span>:</span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>        held_object <span class="op">=</span> rigid_body</span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>        held_object_data[<span class="st">&quot;mode&quot;</span>] <span class="op">=</span> held_object.mode</span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>        held_object_data[<span class="st">&quot;layer&quot;</span>] <span class="op">=</span> held_object.collision_layer</span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>        held_object_data[<span class="st">&quot;mask&quot;</span>] <span class="op">=</span> held_object.collision_mask</span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>        held_object.mode <span class="op">=</span> RigidBody.MODE_STATIC</span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>        held_object.collision_layer <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>        held_object.collision_mask <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>        hand_mesh.visible <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a>        grab_raycast.visible <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> held_object <span class="kw">is</span> VR_Interactable_Rigidbody:</span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a>            held_object.controller <span class="op">=</span> <span class="va">self</span></span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>            held_object.<span class="fu">picked_up</span>()</span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_throw_rigidbody</span>():</span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> held_object <span class="op">==</span> <span class="va">null</span>:</span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>    held_object.mode <span class="op">=</span> held_object_data[<span class="st">&quot;mode&quot;</span>]</span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>    held_object.collision_layer <span class="op">=</span> held_object_data[<span class="st">&quot;layer&quot;</span>]</span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>    held_object.collision_mask <span class="op">=</span> held_object_data[<span class="st">&quot;mask&quot;</span>]</span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a>    held_object.<span class="fu">apply_impulse</span>(<span class="fu">Vector3</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>), controller_velocity)</span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> held_object <span class="kw">is</span> VR_Interactable_Rigidbody:</span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>        held_object.<span class="fu">dropped</span>()</span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>        held_object.controller <span class="op">=</span> <span class="va">null</span></span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>    held_object <span class="op">=</span> <span class="va">null</span></span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>    hand_mesh.visible <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> grab_mode <span class="op">==</span> <span class="st">&quot;RAYCAST&quot;</span>:</span>
+<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a>        grab_raycast.visible <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_button_pressed_menu</span>():</span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> grab_mode <span class="op">==</span> <span class="st">&quot;AREA&quot;</span>:</span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a>        grab_mode <span class="op">=</span> <span class="st">&quot;RAYCAST&quot;</span></span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> held_object <span class="op">==</span> <span class="va">null</span>:</span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a>            grab_raycast.visible <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> grab_mode <span class="op">==</span> <span class="st">&quot;RAYCAST&quot;</span>:</span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a>        grab_mode <span class="op">=</span> <span class="st">&quot;AREA&quot;</span></span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a>        grab_raycast.visible <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">button_released</span>(button_index):</span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> button_index <span class="op">==</span> <span class="dv">15</span>:</span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a>        <span class="fu">_on_button_released_trigger</span>()</span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_button_released_trigger</span>():</span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> teleport_button_down <span class="op">==</span> <span class="va">true</span>:</span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> teleport_pos <span class="op">!=</span> <span class="va">null</span> <span class="kw">and</span> teleport_mesh.visible <span class="op">==</span> <span class="va">true</span>:</span>
+<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> camera_offset <span class="op">=</span> <span class="fu">get_parent</span>().<span class="fu">get_node</span>(<span class="st">&quot;Player_Camera&quot;</span>).global_transform.origin <span class="op">-</span> <span class="fu">get_parent</span>().global_transform.origin</span>
+<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a>            camera_offset.y <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a>            <span class="fu">get_parent</span>().global_transform.origin <span class="op">=</span> teleport_pos <span class="op">-</span> camera_offset</span>
+<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a>        teleport_button_down <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a>        teleport_mesh.visible <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a>        teleport_raycast.visible <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a>        teleport_pos <span class="op">=</span> <span class="va">null</span></span>
+<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">sleep_area_entered</span>(body):</span>
+<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">&quot;can_sleep&quot;</span> <span class="kw">in</span> body:</span>
+<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a>        body.can_sleep <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a>        body.sleeping <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">sleep_area_exited</span>(body):</span>
+<span id="cb3-283"><a href="#cb3-283" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">&quot;can_sleep&quot;</span> <span class="kw">in</span> body:</span>
+<span id="cb3-284"><a href="#cb3-284" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Allow the CollisionBody to sleep by setting the &quot;can_sleep&quot; variable to true</span></span>
+<span id="cb3-285"><a href="#cb3-285" aria-hidden="true" tabindex="-1"></a>        body.can_sleep <span class="op">=</span> <span class="va">true</span></span></code></pre></div>
 <p>This is quite a bit of code to go through. Let's go through what the code does step-by-step.</p>
 <h3 id="explaining-the-vr-controller-code">Explaining the VR controller code</h3>
 <p>First, let's go through all the class variables in the script:</p>
@@ -593,28 +593,28 @@ func sleep_area_exited(body):
 <p><strong>Tip:</strong> You can create GDScripts in the <code>Script</code> tab by pressing <code>File -&gt; New Script...</code>.</p>
 </blockquote>
 <p>Once you have <code>VR_Interactable_Rigidbody.gd</code> open, add the following code:</p>
-<pre class="gdscript"><code>class_name VR_Interactable_Rigidbody
-extends RigidBody
-
-# (Ignore the unused variable warning)
-# warning-ignore:unused_class_variable
-var controller = null
-
-
-func _ready():
-    pass
-
-
-func interact():
-    pass
-
-
-func picked_up():
-    pass
-
-
-func dropped():
-    pass</code></pre>
+<div class="sourceCode" id="cb4"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class_name</span> VR_Interactable_Rigidbody</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> RigidBody</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># (Ignore the unused variable warning)</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co"># warning-ignore:unused_class_variable</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> controller <span class="op">=</span> <span class="va">null</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">interact</span>():</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">picked_up</span>():</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">dropped</span>():</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span></code></pre></div>
 <p>Let's quickly go through what this script.</p>
 <p>First we start the script with <code>class_name VR_Interactable_Rigidbody</code>. What this does is that it tells Godot that this GDScript is a new class that called <code>VR_Interactable_Rigidbody</code>. This allows us to compare nodes against the <code>VR_Interactable_Rigidbody</code> class in other script files without having to load the script directly or do anything special. We can compare the class just like all of the built-in Godot classes.</p>
 <p>Next is a class variable called <code>controller</code>. <code>controller</code> will be used to hold a reference to the VR controller that is currently holding the object. If a VR controller is not holding the object, then the <code>controller</code> variable will be <code>null</code>. The reason we need to have a reference to the VR controller is so held objects can access VR controller specific data, like <code>controller_velocity</code>.</p>
@@ -636,42 +636,42 @@ func dropped():
 <p>First, quickly switch back to <code>Game.tscn</code>. Under the ref node there is a child node called <code>Movement_Vignette</code>. This node is going to apply a simple vignette to the VR headset when the player is moving using the VR controllers. This should help reduce motion sickness.</p>
 <p>Open up <code>Movement_Vignette.tscn</code>, which you can find in the <code>Scenes</code> folder. The scene is just a ref node with a custom shader. Feel free to look at the custom shader if you want, it is just a slightly modified version of the vignette shader you can find in the <a href="https://github.com/godotengine/godot-demo-projects">Godot demo repository</a>.</p>
 <p>Let's write the code that will make the vignette shader visible when the player is moving. Select the <code>Movement_Vignette</code> node and create a new script called <code>Movement_Vignette.gd</code>. Add the following code:</p>
-<pre class="gdscript"><code>extends Control
-
-var controller_one
-var controller_two
-
-
-func _ready():
-    yield(get_tree(), &quot;idle_frame&quot;)
-    yield(get_tree(), &quot;idle_frame&quot;)
-    yield(get_tree(), &quot;idle_frame&quot;)
-    yield(get_tree(), &quot;idle_frame&quot;)
-
-    var interface = ARVRServer.primary_interface
-
-    if interface == null:
-        set_process(false)
-        printerr(&quot;Movement_Vignette: no VR interface found!&quot;)
-        return
-
-    rect_size = interface.get_render_targetsize()
-    rect_position = Vector2(0,0)
-
-    controller_one = get_parent().get_node(&quot;Left_Controller&quot;)
-    controller_two = get_parent().get_node(&quot;Right_Controller&quot;)
-
-    visible = false
-
-
-func _process(_delta):
-    if controller_one == null or controller_two == null:
-        return
-
-    if controller_one.directional_movement == true or controller_two.directional_movement == true:
-        visible = true
-    else:
-        visible = false</code></pre>
+<div class="sourceCode" id="cb5"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Control</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> controller_one</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> controller_two</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">yield</span>(<span class="fu">get_tree</span>(), <span class="st">&quot;idle_frame&quot;</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">yield</span>(<span class="fu">get_tree</span>(), <span class="st">&quot;idle_frame&quot;</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">yield</span>(<span class="fu">get_tree</span>(), <span class="st">&quot;idle_frame&quot;</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">yield</span>(<span class="fu">get_tree</span>(), <span class="st">&quot;idle_frame&quot;</span>)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> interface <span class="op">=</span> ARVRServer.primary_interface</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> interface <span class="op">==</span> <span class="va">null</span>:</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        <span class="fu">set_process</span>(<span class="va">false</span>)</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        <span class="bu">printerr</span>(<span class="st">&quot;Movement_Vignette: no VR interface found!&quot;</span>)</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    rect_size <span class="op">=</span> interface.<span class="fu">get_render_targetsize</span>()</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    rect_position <span class="op">=</span> <span class="fu">Vector2</span>(<span class="dv">0</span>,<span class="dv">0</span>)</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    controller_one <span class="op">=</span> <span class="fu">get_parent</span>().<span class="fu">get_node</span>(<span class="st">&quot;Left_Controller&quot;</span>)</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    controller_two <span class="op">=</span> <span class="fu">get_parent</span>().<span class="fu">get_node</span>(<span class="st">&quot;Right_Controller&quot;</span>)</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>    visible <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_process</span>(<span class="co">_delta</span>):</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> controller_one <span class="op">==</span> <span class="va">null</span> <span class="kw">or</span> controller_two <span class="op">==</span> <span class="va">null</span>:</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> controller_one.directional_movement <span class="op">==</span> <span class="va">true</span> <span class="kw">or</span> controller_two.directional_movement <span class="op">==</span> <span class="va">true</span>:</span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>        visible <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>        visible <span class="op">=</span> <span class="va">false</span></span></code></pre></div>
 <p>Because this script is fairly brief, let's quickly go over what it does.</p>
 <h3 id="explaining-the-vignette-code">Explaining the vignette code</h3>
 <p>There are two class variables, <code>controller_one</code> and <code>controller_two</code>. These variables will hold references to the left and right VR controllers.</p>

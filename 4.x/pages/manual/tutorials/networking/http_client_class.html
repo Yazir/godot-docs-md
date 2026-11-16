@@ -26,82 +26,82 @@
 <pre class="console"><code>c:\godot&gt; godot -s http_test.gd</code></pre>
 <pre class="console"><code>c:\godot&gt; godot -s HTTPTest.cs</code></pre>
 <p>It will connect and fetch a website.</p>
-<pre class="gdscript"><code>extends SceneTree
-
-# HTTPClient demo
-# This simple class can do HTTP requests; it will not block, but it needs to be polled.
-
-func _init():
-    var err = 0
-    var http = HTTPClient.new() # Create the Client.
-
-    err = http.connect_to_host(&quot;www.php.net&quot;, 80) # Connect to host/port.
-    assert(err == OK) # Make sure connection is OK.
-
-    # Wait until resolved and connected.
-    while http.get_status() == HTTPClient.STATUS_CONNECTING or http.get_status() == HTTPClient.STATUS_RESOLVING:
-        http.poll()
-        print(&quot;Connecting...&quot;)
-        await get_tree().process_frame
-
-    assert(http.get_status() == HTTPClient.STATUS_CONNECTED) # Check if the connection was made successfully.
-
-    # Some headers
-    var headers = [
-        &quot;User-Agent: Pirulo/1.0 (Godot)&quot;,
-        &quot;Accept: */*&quot;
-    ]
-
-    err = http.request(HTTPClient.METHOD_GET, &quot;/ChangeLog-5.php&quot;, headers) # Request a page from the site (this one was chunked..)
-    assert(err == OK) # Make sure all is OK.
-
-    while http.get_status() == HTTPClient.STATUS_REQUESTING:
-        # Keep polling for as long as the request is being processed.
-        http.poll()
-        print(&quot;Requesting...&quot;)
-        await get_tree().process_frame
-
-    assert(http.get_status() == HTTPClient.STATUS_BODY or http.get_status() == HTTPClient.STATUS_CONNECTED) # Make sure request finished well.
-
-    print(&quot;response? &quot;, http.has_response()) # Site might not have a response.
-
-    if http.has_response():
-        # If there is a response...
-
-        headers = http.get_response_headers_as_dictionary() # Get response headers.
-        print(&quot;code: &quot;, http.get_response_code()) # Show response code.
-        print(&quot;**headers:\\n&quot;, headers) # Show headers.
-
-        # Getting the HTTP Body
-
-        if http.is_response_chunked():
-            # Does it use chunks?
-            print(&quot;Response is Chunked!&quot;)
-        else:
-            # Or just plain Content-Length
-            var bl = http.get_response_body_length()
-            print(&quot;Response Length: &quot;, bl)
-
-        # This method works for both anyway
-
-        var rb = PackedByteArray() # Array that will hold the data.
-
-        while http.get_status() == HTTPClient.STATUS_BODY:
-            # While there is body left to be read
-            http.poll()
-            # Get a chunk.
-            var chunk = http.read_response_body_chunk()
-            if chunk.size() == 0:
-                await get_tree().process_frame
-            else:
-                rb = rb + chunk # Append to read buffer.
-        # Done!
-
-        print(&quot;bytes got: &quot;, rb.size())
-        var text = rb.get_string_from_ascii()
-        print(&quot;Text: &quot;, text)
-
-    quit()</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> SceneTree</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># HTTPClient demo</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># This simple class can do HTTP requests; it will not block, but it needs to be polled.</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_init</span>():</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> err <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> http <span class="op">=</span> HTTPClient.<span class="fu">new</span>() <span class="co"># Create the Client.</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    err <span class="op">=</span> http.<span class="fu">connect_to_host</span>(<span class="st">&quot;www.php.net&quot;</span>, <span class="dv">80</span>) <span class="co"># Connect to host/port.</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="pp">assert</span>(err <span class="op">==</span> OK) <span class="co"># Make sure connection is OK.</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Wait until resolved and connected.</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> http.<span class="fu">get_status</span>() <span class="op">==</span> HTTPClient.STATUS_CONNECTING <span class="kw">or</span> http.<span class="fu">get_status</span>() <span class="op">==</span> HTTPClient.STATUS_RESOLVING:</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>        http.<span class="fu">poll</span>()</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;Connecting...&quot;</span>)</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>        await <span class="fu">get_tree</span>().process_frame</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="pp">assert</span>(http.<span class="fu">get_status</span>() <span class="op">==</span> HTTPClient.STATUS_CONNECTED) <span class="co"># Check if the connection was made successfully.</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Some headers</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> headers <span class="op">=</span> [</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;User-Agent: Pirulo/1.0 (Godot)&quot;</span>,</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;Accept: */*&quot;</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    err <span class="op">=</span> http.<span class="fu">request</span>(HTTPClient.METHOD_GET, <span class="st">&quot;/ChangeLog-5.php&quot;</span>, headers) <span class="co"># Request a page from the site (this one was chunked..)</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>    <span class="pp">assert</span>(err <span class="op">==</span> OK) <span class="co"># Make sure all is OK.</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> http.<span class="fu">get_status</span>() <span class="op">==</span> HTTPClient.STATUS_REQUESTING:</span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Keep polling for as long as the request is being processed.</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>        http.<span class="fu">poll</span>()</span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;Requesting...&quot;</span>)</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>        await <span class="fu">get_tree</span>().process_frame</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>    <span class="pp">assert</span>(http.<span class="fu">get_status</span>() <span class="op">==</span> HTTPClient.STATUS_BODY <span class="kw">or</span> http.<span class="fu">get_status</span>() <span class="op">==</span> HTTPClient.STATUS_CONNECTED) <span class="co"># Make sure request finished well.</span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">&quot;response? &quot;</span>, http.<span class="fu">has_response</span>()) <span class="co"># Site might not have a response.</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> http.<span class="fu">has_response</span>():</span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>        <span class="co"># If there is a response...</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>        headers <span class="op">=</span> http.<span class="fu">get_response_headers_as_dictionary</span>() <span class="co"># Get response headers.</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;code: &quot;</span>, http.<span class="fu">get_response_code</span>()) <span class="co"># Show response code.</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;**headers:</span><span class="ch">\\</span><span class="st">n&quot;</span>, headers) <span class="co"># Show headers.</span></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Getting the HTTP Body</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> http.<span class="fu">is_response_chunked</span>():</span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Does it use chunks?</span></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="st">&quot;Response is Chunked!&quot;</span>)</span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Or just plain Content-Length</span></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> bl <span class="op">=</span> http.<span class="fu">get_response_body_length</span>()</span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="st">&quot;Response Length: &quot;</span>, bl)</span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>        <span class="co"># This method works for both anyway</span></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> rb <span class="op">=</span> <span class="fu">PackedByteArray</span>() <span class="co"># Array that will hold the data.</span></span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>        <span class="cf">while</span> http.<span class="fu">get_status</span>() <span class="op">==</span> HTTPClient.STATUS_BODY:</span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a>            <span class="co"># While there is body left to be read</span></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>            http.<span class="fu">poll</span>()</span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Get a chunk.</span></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> chunk <span class="op">=</span> http.<span class="fu">read_response_body_chunk</span>()</span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> chunk.<span class="fu">size</span>() <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>                await <span class="fu">get_tree</span>().process_frame</span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>            <span class="cf">else</span>:</span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>                rb <span class="op">=</span> rb <span class="op">+</span> chunk <span class="co"># Append to read buffer.</span></span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Done!</span></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;bytes got: &quot;</span>, rb.<span class="fu">size</span>())</span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> text <span class="op">=</span> rb.<span class="fu">get_string_from_ascii</span>()</span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;Text: &quot;</span>, text)</span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>    <span class="fu">quit</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> Godot<span class="op">;</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">partial</span> <span class="kw">class</span> HTTPTest <span class="op">:</span> SceneTree</span>

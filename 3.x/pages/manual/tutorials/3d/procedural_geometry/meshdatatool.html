@@ -25,69 +25,69 @@
 </blockquote>
 <p>We initialize the MeshDataTool from an ArrayMesh by calling <code>create_from_surface()</code>. If there is already data initialized in the MeshDataTool, calling <code>create_from_surface()</code> will clear it for you. Alternatively, you can call <code>clear()</code> yourself before reusing the MeshDataTool.</p>
 <p>In the examples below, assume an ArrayMesh called <code>mesh</code> has already been created. See ref for an example of mesh generation.</p>
-<pre class="gdscript"><code>var mdt = MeshDataTool.new()
-mdt.create_from_surface(mesh, 0)</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> mdt <span class="op">=</span> MeshDataTool.<span class="fu">new</span>()</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>mdt.<span class="fu">create_from_surface</span>(mesh, <span class="dv">0</span>)</span></code></pre></div>
 <p><code>create_from_surface()</code> uses the vertex arrays from the ArrayMesh to calculate two additional arrays, one for edges and one for faces, for a total of three arrays.</p>
 <p>An edge is a connection between any two vertices. Each edge in the edge array contains a reference to the two vertices it is composed of, and up to two faces that it is contained within.</p>
 <p>A face is a triangle made up of three vertices and three corresponding edges. Each face in the face array contains a reference to the three vertices and three edges it is composed of.</p>
 <p>The vertex array contains edge, face, normal, color, tangent, uv, uv2, bone, and weight information connected with each vertex.</p>
 <p>To access information from these arrays you use a function of the form <code>get_****()</code>:</p>
-<pre class="gdscript"><code>mdt.get_vertex_count() # Returns number of vertices in vertex array.
-mdt.get_vertex_faces(0) # Returns array of faces that contain vertex[0].
-mdt.get_face_normal(1) # Calculates and returns face normal of the second face.
-mdt.get_edge_vertex(10, 1) # Returns the second vertex comprising the edge at index 10.</code></pre>
+<div class="sourceCode" id="cb2"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>mdt.<span class="fu">get_vertex_count</span>() <span class="co"># Returns number of vertices in vertex array.</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>mdt.<span class="fu">get_vertex_faces</span>(<span class="dv">0</span>) <span class="co"># Returns array of faces that contain vertex[0].</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>mdt.<span class="fu">get_face_normal</span>(<span class="dv">1</span>) <span class="co"># Calculates and returns face normal of the second face.</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>mdt.<span class="fu">get_edge_vertex</span>(<span class="dv">10</span>, <span class="dv">1</span>) <span class="co"># Returns the second vertex comprising the edge at index 10.</span></span></code></pre></div>
 <p>What you choose to do with these functions is up to you. A common use case is to iterate over all vertices and transform them in some way:</p>
-<pre class="gdscript"><code>for i in range(get_vertex_count):
-    var vert = mdt.get_vertex(i)
-    vert *= 2.0 # Scales the vertex by doubling size.
-    mdt.set_vertex(i, vert)</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(get_vertex_count):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> vert <span class="op">=</span> mdt.<span class="fu">get_vertex</span>(i)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    vert <span class="op">*=</span> <span class="fl">2.0</span> <span class="co"># Scales the vertex by doubling size.</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    mdt.<span class="fu">set_vertex</span>(i, vert)</span></code></pre></div>
 <p>These modifications are not done in place on the ArrayMesh. If you are dynamically updating an existing ArrayMesh, first delete the existing surface before adding a new one using ref:</p>
-<pre class="gdscript"><code>mesh.surface_remove(0) # Deletes the first surface of the mesh.
-mdt.commit_to_surface(mesh)</code></pre>
+<div class="sourceCode" id="cb4"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>mesh.<span class="fu">surface_remove</span>(<span class="dv">0</span>) <span class="co"># Deletes the first surface of the mesh.</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>mdt.<span class="fu">commit_to_surface</span>(mesh)</span></code></pre></div>
 <p>Below is a complete example that turns a spherical mesh called <code>mesh</code> into a randomly deformed blob complete with updated normals and vertex colors. See ref for how to generate the base mesh.</p>
-<pre class="gdscript"><code>extends MeshInstance
-
-var sn = OpenSimplexNoise.new()
-var mdt = MeshDataTool.new()
-
-func _ready():
-    sn.period = 0.7
-
-    mdt.create_from_surface(mesh, 0)
-
-    for i in range(mdt.get_vertex_count()):
-        var vertex = mdt.get_vertex(i).normalized()
-        # Push out vertex by noise.
-        vertex = vertex * (sn.get_noise_3dv(vertex) * 0.5 + 0.75)
-        mdt.set_vertex(i, vertex)
-
-    # Calculate vertex normals, face-by-face.
-    for i in range(mdt.get_face_count()):
-        # Get the index in the vertex array.
-        var a = mdt.get_face_vertex(i, 0)
-        var b = mdt.get_face_vertex(i, 1)
-        var c = mdt.get_face_vertex(i, 2)
-        # Get vertex position using vertex index.
-        var ap = mdt.get_vertex(a)
-        var bp = mdt.get_vertex(b)
-        var cp = mdt.get_vertex(c)
-        # Calculate face normal.
-        var n = (bp - cp).cross(ap - bp).normalized()
-        # Add face normal to current vertex normal.
-        # This will not result in perfect normals, but it will be close.
-        mdt.set_vertex_normal(a, n + mdt.get_vertex_normal(a))
-        mdt.set_vertex_normal(b, n + mdt.get_vertex_normal(b))
-        mdt.set_vertex_normal(c, n + mdt.get_vertex_normal(c))
-
-    # Run through vertices one last time to normalize normals and
-    # set color to normal.
-    for i in range(mdt.get_vertex_count()):
-        var v = mdt.get_vertex_normal(i).normalized()
-        mdt.set_vertex_normal(i, v)
-        mdt.set_vertex_color(i, Color(v.x, v.y, v.z))
-
-    mesh.surface_remove(0)
-    mdt.commit_to_surface(mesh)</code></pre>
+<div class="sourceCode" id="cb5"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> MeshInstance</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> sn <span class="op">=</span> OpenSimplexNoise.<span class="fu">new</span>()</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> mdt <span class="op">=</span> MeshDataTool.<span class="fu">new</span>()</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    sn.period <span class="op">=</span> <span class="fl">0.7</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    mdt.<span class="fu">create_from_surface</span>(mesh, <span class="dv">0</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(mdt.<span class="fu">get_vertex_count</span>()):</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> vertex <span class="op">=</span> mdt.<span class="fu">get_vertex</span>(i).<span class="fu">normalized</span>()</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Push out vertex by noise.</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        vertex <span class="op">=</span> vertex <span class="op">*</span> (sn.<span class="fu">get_noise_3dv</span>(vertex) <span class="op">*</span> <span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.75</span>)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        mdt.<span class="fu">set_vertex</span>(i, vertex)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Calculate vertex normals, face-by-face.</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(mdt.<span class="fu">get_face_count</span>()):</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Get the index in the vertex array.</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> a <span class="op">=</span> mdt.<span class="fu">get_face_vertex</span>(i, <span class="dv">0</span>)</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> b <span class="op">=</span> mdt.<span class="fu">get_face_vertex</span>(i, <span class="dv">1</span>)</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> c <span class="op">=</span> mdt.<span class="fu">get_face_vertex</span>(i, <span class="dv">2</span>)</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Get vertex position using vertex index.</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> ap <span class="op">=</span> mdt.<span class="fu">get_vertex</span>(a)</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> bp <span class="op">=</span> mdt.<span class="fu">get_vertex</span>(b)</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> cp <span class="op">=</span> mdt.<span class="fu">get_vertex</span>(c)</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Calculate face normal.</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> n <span class="op">=</span> (bp <span class="op">-</span> cp).<span class="fu">cross</span>(ap <span class="op">-</span> bp).<span class="fu">normalized</span>()</span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Add face normal to current vertex normal.</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>        <span class="co"># This will not result in perfect normals, but it will be close.</span></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>        mdt.<span class="fu">set_vertex_normal</span>(a, n <span class="op">+</span> mdt.<span class="fu">get_vertex_normal</span>(a))</span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>        mdt.<span class="fu">set_vertex_normal</span>(b, n <span class="op">+</span> mdt.<span class="fu">get_vertex_normal</span>(b))</span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>        mdt.<span class="fu">set_vertex_normal</span>(c, n <span class="op">+</span> mdt.<span class="fu">get_vertex_normal</span>(c))</span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Run through vertices one last time to normalize normals and</span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>    <span class="co"># set color to normal.</span></span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(mdt.<span class="fu">get_vertex_count</span>()):</span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> v <span class="op">=</span> mdt.<span class="fu">get_vertex_normal</span>(i).<span class="fu">normalized</span>()</span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>        mdt.<span class="fu">set_vertex_normal</span>(i, v)</span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>        mdt.<span class="fu">set_vertex_color</span>(i, <span class="fu">Color</span>(v.x, v.y, v.z))</span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>    mesh.<span class="fu">surface_remove</span>(<span class="dv">0</span>)</span>
+<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>    mdt.<span class="fu">commit_to_surface</span>(mesh)</span></code></pre></div>
 
 </main>
 <script>window.SITE_ROOT = "../../../../";</script>
