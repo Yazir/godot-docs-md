@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GDScript exported properties — Godot 4.7 docs (MD)</title>
+<title>GDScript exported properties — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -23,9 +23,12 @@
 <p>In that example the value <code>5</code> will be saved and visible in the property editor.</p>
 <p>An exported variable must be initialized to a constant expression or have a type specifier in the variable. Some of the export annotations have a specific type and don't need the variable to be typed (see the <em>Examples</em> section below).</p>
 <p>One of the fundamental benefits of exporting member variables is to have them visible and editable in the editor. This way, artists and game designers can modify values that later influence how the program runs. For this, a special export syntax is provided. Additionally, ref can be used for tooltip descriptions, visible on mouse over.</p>
-<blockquote>
-<p><strong>Note:</strong> Exporting properties can also be done in other languages such as C#. The syntax varies depending on the language. See <code>doc_c_sharp_exports</code> for information on C# exports.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Exporting properties can also be done in other languages such as C#. The syntax varies depending on the language. See <code>doc_c_sharp_exports</code> for information on C# exports.</p>
+</div>
 <h2 id="basic-use">Basic use</h2>
 <p>If the exported value assigns a constant or constant expression, the type will be inferred and used in the editor.</p>
 <pre><code>@export var number = 5</code></pre>
@@ -44,6 +47,14 @@
 <pre><code>@export_subgroup(&quot;Extra Properties&quot;)
 @export var string = &quot;&quot;
 @export var flag = false</code></pre>
+<p>Both groups and subgroups can optionally specify a property prefix, which will hide it from the property names. This is useful to shorten long property names:</p>
+<pre><code>@export_group(&quot;Group&quot;, &quot;group_&quot;)
+# Will appear as &quot;Example Number&quot; in the inspector instead of &quot;Group Example Number&quot;.
+@export var group_example_number = 3
+
+@export_subgroup(&quot;Subgroup&quot;, &quot;group_subgroup_&quot;)
+# Will appear as &quot;Example String&quot; in the inspector instead of &quot;Group Subgroup Example String&quot;.
+@export var group_subgroup_example_string = &quot;&quot;</code></pre>
 <p>You can also change the name of your main category, or create additional categories in the property list with the ref annotation.</p>
 <pre><code>@export_category(&quot;Main Category&quot;)
 @export var number = 3
@@ -51,9 +62,27 @@
 
 @export_category(&quot;Extra Category&quot;)
 @export var flag = false</code></pre>
-<blockquote>
-<p><strong>Note:</strong> The list of properties is organized based on the class inheritance and new categories break that expectation. Use them carefully, especially when creating projects for public use.</p>
-</blockquote>
+<p>If you have a boolean property that toggles a behavior, you can move its checkbox from the list of properties to the group heading as follows:</p>
+<pre><code>@export_group(&quot;Group&quot;, &quot;group_&quot;)
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, &quot;&quot;) var group_enabled = false
+@export var group_example_string = &quot;&quot;</code></pre>
+<p>When the group is enabled, its properties are shown:</p>
+<p><em>Image: Group enabled (with checkbox in the group heading).</em></p>
+<p>Group enabled (with checkbox in the group heading).</p>
+<p>Properties are automatically hidden when the group is disabled. Their value is still saved and can be modified from code, but they won't be visible in the inspector until the group is enabled again.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The list of properties is organized based on the class inheritance and new categories break that expectation. Use them carefully, especially when creating projects for public use.</p>
+<p>The engine applies several conventions to its own property names. While not strictly required, consider following this style for consistency:</p>
+<ul>
+<li>Properties that are part of groups all start with the same prefix (<code>group_*</code>).</li>
+<li>Properties that are part of subgroups all start with the same prefix, which is an extension of the parent group prefix (<code>group_subgroup_*</code>).</li>
+<li>Properties that toggle a group are booleans whose name ends with <code>_enabled</code>.</li>
+</ul>
+<p>For example, <code>class_BaseMaterial3D</code> has <code>refraction_enabled</code>, <code>refraction_scale</code>, and <code>refraction_texture</code> properties, all part of the <code>Refraction</code> group (using <code>refraction_</code> as a prefix). The <code>refraction_enabled</code> boolean property makes use of the <code>PROPERTY_HINT_GROUP_ENABLE</code> hint to move its checkbox to the group heading.</p>
+</div>
 <h2 id="strings-as-paths">Strings as paths</h2>
 <p>String as a path to a file. See ref.</p>
 <pre><code>@export_file var f</code></pre>
@@ -97,10 +126,10 @@
 <h2 id="adding-suffixes-and-handling-degreesradians">Adding suffixes and handling degrees/radians</h2>
 <p>A suffix can also be defined to make the value more self-explanatory in the inspector. For example, to define a value that is meant to be configured as "meters" (<code>m</code>) by the user:</p>
 <pre><code>@export_range(0, 100, 1, &quot;suffix:m&quot;) var m: int</code></pre>
-<p>For angles that are stored in radians but displayed as degrees to the user, use the "radians_as_degrees" hint:</p>
+<p>For angles that are stored in radians but displayed as degrees to the user, use the <code>"radians_as_degrees"</code> hint:</p>
 <pre><code>@export_range(0, 360, 0.1, &quot;radians_as_degrees&quot;) var angle: float</code></pre>
-<p>This performs automatic conversion when the value is displayed or modified in the inspector and also displays a degree (<code>°</code>) suffix. This approach is used by Godot's own rotation properties throughout the editor.</p>
-<p>If the angle is stored in degrees instead, use the "degrees" hint to display the degree symbol while disabling the automatic degrees-to-radians conversion when the value is modified from the inspector.</p>
+<p>This performs automatic conversion when the value is displayed or modified in the inspector and also displays a degree (<code>°</code>) suffix. This approach is used by Godot's own <code>rotation</code> properties throughout the editor.</p>
+<p>If the angle is stored in degrees instead, use the <code>"degrees"</code> hint to display the degree symbol while disabling the automatic degrees-to-radians conversion when the value is modified from the inspector.</p>
 <h2 id="linking-vector-values-together">Linking vector values together</h2>
 <p>It is possible to link vector values together. When the user adjusts one of the vector's components, the other components are automatically adjusted proportionally. For example, this is useful to maintain the aspect ratio of a 2D sprite when adjusting its scale. This feature can be temporarily disabled by the user by clicking the link icon to the right of the property.</p>
 <pre><code># Leave the hint string empty if you don&#39;t want to add a suffix.
@@ -136,9 +165,12 @@ var node = get_node(node_path)</code></pre>
 <p>Opening the inspector dropdown may result in an extremely long list of possible classes to create, however. Therefore, if you specify an extension of Resource such as:</p>
 <pre><code>@export var resource: AnimationNode</code></pre>
 <p>The drop-down menu will be limited to AnimationNode and all its derived classes.</p>
-<blockquote>
-<p><strong>Note:</strong> Using <code>@export</code> variables for ref objects makes them a dependency of the instance, meaning that all the resources referenced by <code>@export</code> variables are loaded when the scene containing the script is loaded. If you want to reference a ref object but load it manually when you need it (which, for example, is often the case for ref containing a whole level), use <code>@export_file</code> or <code>@export_file_path</code> instead.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Using <code>@export</code> variables for ref objects makes them a dependency of the instance, meaning that all the resources referenced by <code>@export</code> variables are loaded when the scene containing the script is loaded. If you want to reference a ref object but load it manually when you need it (which, for example, is often the case for ref containing a whole level), use <code>@export_file</code> or <code>@export_file_path</code> instead.</p>
+</div>
 <h2 id="exporting-bit-flags">Exporting bit flags</h2>
 <p>See ref.</p>
 <p>Integers used as bit flags can store multiple <code>true</code>/<code>false</code> (boolean) values in one property. By using the <code>@export_flags</code> annotation, they can be set from the editor:</p>
@@ -213,9 +245,12 @@ var spell_targets = 0</code></pre>
 <pre><code>@export_custom(PROPERTY_HINT_NONE, &quot;suffix:m&quot;) var altitude: float</code></pre>
 <p>The above is normally not feasible with the standard <code>@export_range</code> syntax, since it requires defining a range.</p>
 <p>See the ref for a list of parameters and their allowed values.</p>
-<blockquote>
-<p><strong>Warning:</strong> When using <code>@export_custom</code>, GDScript does not perform any validation on the syntax. Invalid syntax may have unexpected behavior in the inspector.</p>
-</blockquote>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>When using <code>@export_custom</code>, GDScript does not perform any validation on the syntax. Invalid syntax may have unexpected behavior in the inspector.</p>
+</div>
 <h2 id="export_tool_button"><code>@export_tool_button</code></h2>
 <p>If you need to create a clickable inspector button, you can use <code>@export_tool_button</code>. This exports a <code>Callable</code> property as a clickable button. When the button is pressed, the callable is called.</p>
 <p>You can specify a custom icon name, which must match one of the icon file names from the <a href="https://github.com/godotengine/godot/tree/master/editor/icons">editor/icons</a> folder of the Godot source repository (case-sensitive). You can also browse the editor icons using the <a href="https://godot-editor-icons.github.io/">Godot editor icons</a> website.</p>
@@ -250,9 +285,12 @@ Inspector-set value: 3</code></pre>
 <blockquote>
 <p><strong>See also:</strong> For binding properties using the above methods in C++, see <code>doc_binding_properties_using_set_get_property_list</code>.</p>
 </blockquote>
-<blockquote>
-<p><strong>Warning:</strong> The script must operate in the <code>@tool</code> mode so the above methods can work from within the editor.</p>
-</blockquote>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>The script must operate in the <code>@tool</code> mode so the above methods can work from within the editor.</p>
+</div>
 
 </main>
 <script>window.SITE_ROOT = "../../../../";</script>

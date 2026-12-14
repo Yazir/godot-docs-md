@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Occlusion culling — Godot 4.7 docs (MD)</title>
+<title>Occlusion culling — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -39,15 +39,21 @@
 <p><em>Image: Example scene with occlusion culling enabled (wireframe)</em></p>
 <p>Example scene with occlusion culling <strong>enabled</strong> (wireframe)</p>
 <p>Since the engine has less work to do (fewer vertices to render and fewer draw calls), performance will increase as long as there are enough occlusion culling opportunities in the scene. This means occlusion culling is most effective in indoor scenes, preferably with many smaller rooms instead of fewer larger rooms. Combine this with <code>doc_mesh_lod</code> and <code>doc_visibility_ranges</code> to further improve performance gains.</p>
-<blockquote>
-<p><strong>Note:</strong> When using the Forward+ renderer, the engine already performs a <em>depth prepass</em>. This consists in rendering a depth-only version of the scene before rendering the scene's actual materials. This is used to ensure each opaque pixel is only shaded once, reducing the cost of overdraw significantly.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When using the Forward+ renderer, the engine already performs a <em>depth prepass</em>. This consists in rendering a depth-only version of the scene before rendering the scene's actual materials. This is used to ensure each opaque pixel is only shaded once, reducing the cost of overdraw significantly.</p>
 <p>The greatest performance benefits can be observed when using the Mobile renderer, as it does not feature a depth prepass for performance reasons. As a result, occlusion culling will actively decrease shading overdraw with that renderer.</p>
 <p>Nonetheless, even when using a depth prepass, there is still a noticeable benefit to occlusion culling in complex 3D scenes. However, in scenes with few occlusion culling opportunities, occlusion culling may not be worth the added setup and CPU usage.</p>
-</blockquote>
+</div>
 <h2 id="how-occlusion-culling-works-in-godot">How occlusion culling works in Godot</h2>
-<blockquote>
-<p><strong>Note:</strong> "occluder" refers to the shape blocking the view, while "occludee" refers to the object being hidden.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>"occluder" refers to the shape blocking the view, while "occludee" refers to the object being hidden.</p>
+</div>
 <p>In Godot, occlusion culling works by rasterizing the scene's occluder geometry to a low-resolution buffer on the CPU. This is done using the software raytracing library <a href="https://github.com/embree/embree">Embree</a>.</p>
 <p>The engine then uses this low-resolution buffer to test the occludee's <code>AABB (Axis-Aligned Bounding Box)</code> against the occluder shapes. The occludee's <code>AABB (Axis-Aligned Bounding Box)</code> must be <em>fully occluded</em> by the occluder shape to be culled.</p>
 <p>As a result, smaller objects are more likely to be effectively culled than larger objects. Larger occluders (such as walls) also tend to be much more effective than smaller ones (such as decoration props).</p>
@@ -57,11 +63,14 @@
 <p>After enabling the project setting, you still need to create some occluders. For performance reasons, the engine doesn't automatically use all visible geometry as a basis for occlusion culling. Instead, the engine requires a simplified representation of the scene with only static objects to be baked.</p>
 <p>There are two ways to set up occluders in a scene:</p>
 <h3 id="automatically-baking-occluders-recommended">Automatically baking occluders (recommended)</h3>
-<blockquote>
-<p><strong>Note:</strong> Only MeshInstance3D nodes are currently taken into account in the <em>occluder</em> baking process. MultiMeshInstance3D, GPUParticles3D, CPUParticles3D and CSG nodes are <strong>not</strong> taken into account when baking occluders. If you wish those to be treated as occluders, you have to manually create occluder shapes that (roughly) match their geometry.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Only MeshInstance3D nodes are currently taken into account in the <em>occluder</em> baking process. MultiMeshInstance3D, GPUParticles3D, CPUParticles3D and CSG nodes are <strong>not</strong> taken into account when baking occluders. If you wish those to be treated as occluders, you have to manually create occluder shapes that (roughly) match their geometry.</p>
 <p>Since Godot 4.4, CSG nodes can be taken into account in the baking process if they are ref before baking occluders.</p>
 <p>This restriction does not apply to <em>occludees</em>. Any node type that inherits from GeometryInstance3D can be occluded.</p>
-</blockquote>
+</div>
 <p>After enabling the occlusion culling project setting mentioned above, add an OccluderInstance3D node to the scene containing your 3D level.</p>
 <p>Select the OccluderInstance3D node, then click <strong>Bake Occluders</strong> at the top of the 3D editor viewport. After baking, the OccluderInstance3D node will contain an Occluder3D resource that stores a simplified version of your level's geometry. This occluder geometry appears as purple wireframe lines in the 3D view (as long as <strong>View Gizmos</strong> is enabled in the <strong>Perspective</strong> menu). This geometry is then used to provide occlusion culling for both static and dynamic occludees.</p>
 <p>After baking, you may notice that your dynamic objects (such as the player, enemies, etc…) are included in the baked mesh. To prevent this, set the <strong>Bake &gt; Cull Mask</strong> property on the OccluderInstance3D to exclude certain visual layers from being baked.</p>

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Secondary build system: Working with CMake — Godot 4.7 docs (MD)</title>
+<title>Secondary build system: Working with CMake — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -66,6 +66,11 @@
 <p>CMake controls linking to Windows runtime libraries by copying the value of <code>CMAKE_MSVC_RUNTIME_LIBRARIES</code> to targets as they are defined. godot-cpp will set this variable if it isn't already set. So, include it before other dependencies to have the value propagate across the projects.</p>
 </blockquote></li>
 </ul>
+<p>Additionally, the ref works a bit differently with CMake:</p>
+<ul>
+<li>Your subclass has to be named <code>CustomBindingGeneratorHooks</code>.</li>
+<li>Pass the filepath of the python file containing your subclass with the <code>GODOTCPP_BINDING_HOOK_FILE</code> option to CMake.</li>
+</ul>
 <h2 id="basic-walk-through">Basic Walk-Through</h2>
 <h3 id="clone-the-git-repository">Clone the git repository</h3>
 <pre class="shell"><code>git clone https://github.com/godotengine/godot-cpp.git
@@ -100,23 +105,27 @@ cmake .</code></pre>
     -DCMAKE_BUILD_TYPE:STRING=Debug</code></pre>
 <p>See <a href="https://cmake.org/cmake/help/latest/guide/user-interaction/index.html#setting-build-variables">setting-build-variables</a> and <a href="https://cmake.org/cmake/help/latest/manual/cmake-buildsystem.7.html#build-configurations">build-configurations</a> for more information.</p>
 <h4 id="a-non-exhaustive-list-of-options">A non-exhaustive list of options:</h4>
-<pre class="text"><code>// Path to a custom GDExtension API JSON file.
-// (takes precedence over GODOTCPP_GDEXTENSION_DIR)
-// ( /path/to/custom_api_file )
-GODOTCPP_CUSTOM_API_FILE:FILEPATH=
-
-// Force disabling exception handling code. (ON|OFF)
-GODOTCPP_DISABLE_EXCEPTIONS:BOOL=ON
-
-// Path to a custom directory containing the GDExtension interface
-// header and API JSON file. ( /path/to/gdextension_dir )
-GODOTCPP_GDEXTENSION_DIR:PATH=gdextension
-
-// Set the floating-point precision level. (single|double)
-GODOTCPP_PRECISION:STRING=single
-
-// Enable the extra accounting required to support hot reload. (ON|OFF)
-GODOTCPP_USE_HOT_RELOAD:BOOL=</code></pre>
+<div class="sourceCode" id="cb7"><pre class="sourceCode glsl"><code class="sourceCode glsl"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Path to a custom GDExtension API JSON file.</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">// (takes precedence over GODOTCPP_GDEXTENSION_DIR)</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="co">// ( /path/to/custom_api_file )</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>GODOTCPP_CUSTOM_API_FILE<span class="op">:</span>FILEPATH<span class="op">=</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co">// Force disabling exception handling code. (ON|OFF)</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>GODOTCPP_DISABLE_EXCEPTIONS<span class="op">:</span>BOOL<span class="op">=</span>ON</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="co">// Path to a custom directory containing the GDExtension interface</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="co">// header and API JSON file. ( /path/to/gdextension_dir )</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>GODOTCPP_GDEXTENSION_DIR<span class="op">:</span>PATH<span class="op">=</span>gdextension</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="co">// Set the floating-point precision level. (single|double)</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>GODOTCPP_PRECISION<span class="op">:</span>STRING<span class="op">=</span>single</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="co">// Enable the extra accounting required to support hot reload. (ON|OFF)</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>GODOTCPP_USE_HOT_RELOAD<span class="op">:</span>BOOL<span class="op">=</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="co">// Use the binding generator&#39;s hook system to modify generated files.</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="co">// ( /path/to/custom_generator_file.py)</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>GODOTCPP_BINDING_HOOK_FILE<span class="op">:</span>FILEPATH<span class="op">=</span></span></code></pre></div>
 <h3 id="compiling">Compiling</h3>
 <p>Tell CMake to invoke the build system it generated in the specified directory. The default target is <code>template_debug</code> and the default build configuration is Debug.</p>
 <pre class="shell"><code>cmake --build cmake-build</code></pre>
@@ -161,9 +170,12 @@ cmake --build cmake-build -t godot-cpp-test --config Debug</code></pre>
 <p>There are two separate paths you can choose when configuring for android.</p>
 <p>Use the <code>CMAKE_ANDROID_*</code> variables specified on the command line or in your own toolchain file as listed in the <a href="https://cmake.org/cmake/help/latest/manual/cmake-toolchains.7.html#cross-compiling-for-android-with-the-ndk">cmake-toolchains</a> documentation.</p>
 <p>Or use the toolchain and scripts provided by the Android SDK and make changes using the <code>ANDROID_*</code> variables listed there. Where <code>&lt;version&gt;</code> is whatever NDK version you have installed (tested with 28.1.13356709) and <code>&lt;platform&gt;</code> is for the Android sdk platform, (tested with <code>android-29</code>).</p>
-<blockquote>
-<p><strong>Warning:</strong> The Android SDK <a href="">website</a> explicitly states that they do not support using the CMake built-in method, and recommends you stick with their toolchain files.</p>
-</blockquote>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>The Android SDK <a href="https://developer.android.com/ndk/guides/cmake">website</a> explicitly states that they do not support using the CMake built-in method, and recommends you stick with their toolchain files.</p>
+</div>
 <h4 id="using-your-own-toolchain-file">Using your own toolchain file</h4>
 <p>As described in the CMake documentation:</p>
 <pre class="shell"><code>cmake -S godot-cpp -B cmake-build --toolchain my_toolchain.cmake

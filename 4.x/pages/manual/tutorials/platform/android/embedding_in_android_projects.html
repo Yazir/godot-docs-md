@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embedding Godot in Android projects — Godot 4.8 docs (MD)</title>
+<link rel="stylesheet" href="../../../../assets/style.css">
+</head>
+<body>
+<aside id="sidebar">
+  <div id="side-head">
+    <a id="home" href="../../../../index.html">godot-docs-md</a>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
+    <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="tree" aria-label="Table of contents"></nav>
+</aside>
+<main id="content">
+<h1 id="embedding-godot-in-android-projects">Embedding Godot in Android projects</h1>
+<p>The Godot Engine can be embedded within Android applications or libraries, allowing developers to augment their projects with the full capabilities of the engine.</p>
+<p>The component hosting the embedded engine is responsible for driving the engine lifecycle via its Android APIs. These APIs can also be used to provide bidirectional communication between the host and the embedded Godot instance allowing for greater control over the desired experience.</p>
+<p>We showcase how this is done using a sample Android app that embeds the Godot Engine as an Android view, and uses it to render 3D glTF models.</p>
+<p>The <a href="https://github.com/m4gr3d/Godot-Android-Samples/tree/master/apps/gltf_viewer">GLTF Viewer</a> sample app uses an <a href="https://developer.android.com/develop/ui/views/layout/recyclerview">Android RecyclerView component</a> to create a list of glTF items, populated from <a href="https://kenney.nl/assets/food-kit">Kenney's Food Kit pack</a>. When an item on the list is selected, the app's logic interacts with the embedded Godot Engine to render the selected glTF item as a 3D model.</p>
+<p>The sample app source code can be found <a href="https://github.com/m4gr3d/Godot-Android-Samples/tree/master/apps/gltf_viewer">on GitHub</a>. Follow the instructions in <a href="https://github.com/m4gr3d/Godot-Android-Samples/blob/master/apps/gltf_viewer/README.md">its README</a> to build and install it.</p>
+<p>Below we break down the steps used to create the GLTF Viewer app.</p>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>Only a single instance of the Godot Engine is supported per Android process. You can configure the process the Android Activity runs under using the <a href="https://developer.android.com/guide/topics/manifest/activity-element#proc">android:process attribute</a>.</p>
+</div>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>Automatic resizing / orientation configuration events are not supported and may cause a crash. You can disable those events:</p>
+<ul>
+<li>By locking to a specific orientation using the <a href="https://developer.android.com/guide/topics/manifest/activity-element#screen">android:screenOrientation attribute</a>.</li>
+<li>By declaring that the Activity will handle these configuration events using the <a href="https://developer.android.com/guide/topics/manifest/activity-element#config">android:configChanges attribute</a>.</li>
+</ul>
+</div>
+<h2 id="1-initial-setup-of-the-android-app">1. Initial setup of the Android app</h2>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The Android sample app was created using <a href="https://developer.android.com/studio">Android Studio</a> and using <a href="https://developer.android.com/build">Gradle</a> as the build system.</p>
+<p>The Android ecosystem provides multiple tools, IDEs, and build systems for creating Android apps so feel free to use what you're familiar with, and update the steps below accordingly.</p>
+</div>
+<ul>
+<li><p>Set up an Android application project. It may be a brand new empty project, or an existing project</p></li>
+<li><p>Add the <a href="https://central.sonatype.com/artifact/org.godotengine/godot">maven dependency for the Godot Android library</a></p>
+<ul>
+<li>If using <code>gradle</code>, add the following to the <code>dependency</code> section of the app's gradle build file. Make sure to update <code>&lt;version&gt;</code> to the latest version of the Godot Android library:</li>
+</ul>
+<div class="sourceCode" id="cb1"><pre class="sourceCode groovy"><code class="sourceCode groovy"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">implementation</span><span class="op">(</span><span class="st">&quot;org.godotengine:godot:&lt;version&gt;&quot;</span><span class="op">)</span></span></code></pre></div></li>
+<li><p>If using <code>gradle</code>, include the following <code>aaptOptions</code> configuration under the <code>android &gt; defaultConfig</code> section of the app's gradle build file. Doing so allows <code>gradle</code> to include Godot's hidden directories when building the app binary.</p>
+<ul>
+<li>If your build system does not support hidden directories, you can configure the Godot project to not use hidden directories by deselecting ref in the Project Settings.</li>
+</ul></li>
+</ul>
+<div class="sourceCode" id="cb2"><pre class="sourceCode groovy"><code class="sourceCode groovy"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>android <span class="op">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  defaultConfig <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>      <span class="co">// The default ignore pattern for the &#39;assets&#39; directory includes hidden files and</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>      <span class="co">// directories which are used by Godot projects, so we override it with the following.</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>      aaptOptions <span class="op">{</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>          ignoreAssetsPattern <span class="st">&quot;!.svn:!.git:!.gitignore:!.ds_store:!*.scc:&lt;dir&gt;_*:!CVS:!thumbs.db:!picasa.ini:!*~&quot;</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>      <span class="op">}</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">...</span></span></code></pre></div>
+<ul>
+<li><p>Create / update the application's Activity that will be hosting the Godot Engine instance. For the sample app, this is <a href="https://github.com/m4gr3d/Godot-Android-Samples/blob/master/apps/gltf_viewer/src/main/java/fhuyakou/godot/app/android/gltfviewer/MainActivity.kt">MainActivity</a></p>
+<ul>
+<li>The host Activity should implement the <a href="https://javadoc.io/doc/org.godotengine/godot/latest/org/godotengine/godot/GodotHost.html">GodotHost interface</a></li>
+<li>The sample app uses <a href="https://developer.android.com/guide/fragments">Fragments</a> to organize its UI, so it leverages <a href="https://javadoc.io/doc/org.godotengine/godot/latest/org/godotengine/godot/GodotFragment.html">GodotFragment</a>, a fragment component provided by the Godot Android library, to automatically host and manage the Godot Engine instance.</li>
+</ul>
+<div class="sourceCode" id="cb3"><pre class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="kw">var</span> <span class="va">godotFragment</span><span class="op">:</span> GodotFragment<span class="op">?</span> <span class="op">=</span> <span class="kw">null</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onCreate</span><span class="op">(</span><span class="va">savedInstanceState</span><span class="op">:</span> <span class="dt">Bundle</span><span class="op">?)</span> <span class="op">{</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">super</span><span class="op">.</span>onCreate<span class="op">(</span>savedInstanceState<span class="op">)</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    setContentView<span class="op">(</span>R<span class="op">.</span>layout<span class="op">.</span>activity_main<span class="op">)</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> <span class="va">currentGodotFragment</span> <span class="op">=</span> supportFragmentManager<span class="op">.</span>findFragmentById<span class="op">(</span>R<span class="op">.</span>id<span class="op">.</span>godot_fragment_container<span class="op">)</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>currentGodotFragment <span class="kw">is</span> GodotFragment<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        godotFragment <span class="op">=</span> currentGodotFragment</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        godotFragment <span class="op">=</span> GodotFragment<span class="op">()</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        supportFragmentManager<span class="op">.</span>beginTransaction<span class="op">()</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span>replace<span class="op">(</span>R<span class="op">.</span>id<span class="op">.</span>godot_fragment_container<span class="op">,</span> godotFragment<span class="op">!!)</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span>commitNowAllowingStateLoss<span class="op">()</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">...</span></span></code></pre></div></li>
+</ul>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The Godot Android library provides <a href="https://javadoc.io/doc/org.godotengine/godot/latest/org/godotengine/godot/GodotActivity.html">GodotActivity</a>, an abstract Activity component that can be extended to automatically host and manage the Godot Engine instance.</p>
+<p>And the embedded Godot project provides <a href="https://github.com/godotengine/godot/blob/master/platform/android/java/app/dataLib/src/main/java/com/godot/game/GodotApp.java">GodotApp</a>, an implementation of <code>GodotActivity</code> that can be used as a ready standalone Activity to launch and manage the embedded Godot project in its own separate Activity.</p>
+<p>Alternatively, applications can directly create a <a href="https://javadoc.io/doc/org.godotengine/godot/latest/org/godotengine/godot/Godot.html">Godot</a> instance, host, and manage it themselves.</p>
+</div>
+<ul>
+<li>Using <a href="https://github.com/m4gr3d/Godot-Android-Samples/blob/master/apps/gltf_viewer/src/main/java/fhuyakou/godot/app/android/gltfviewer/MainActivity.kt#L55">GodotHost#getHostPlugins(...)</a>, the sample app creates a <a href="https://github.com/m4gr3d/Godot-Android-Samples/blob/master/apps/gltf_viewer/src/main/java/fhuyakou/godot/app/android/gltfviewer/AppPlugin.kt">runtime GodotPlugin instance</a> that's used to send ref to the embedded Godot project scripts.
+<ul>
+<li>The runtime <code>GodotPlugin</code> can also be used by the embedded Godot project scripts to access methods from the host Android project. For more information, see ref.</li>
+</ul></li>
+<li>Add any additional logic that will be used by your application
+<ul>
+<li>For the sample app, this includes adding the <a href="https://github.com/m4gr3d/Godot-Android-Samples/blob/master/apps/gltf_viewer/src/main/java/fhuyakou/godot/app/android/gltfviewer/ItemsSelectionFragment.kt">ItemsSelectionFragment fragment</a> (and related classes), a fragment used to build and show the list of glTF items</li>
+</ul></li>
+<li>Open the <code>AndroidManifest.xml</code> file, and configure the orientation if needed using the <a href="https://developer.android.com/guide/topics/manifest/activity-element#screen">android:screenOrientation attribute</a>
+<ul>
+<li>If needed, disable automatic resizing / orientation configuration changes using the <a href="https://developer.android.com/guide/topics/manifest/activity-element#config">android:configChanges attribute</a></li>
+</ul></li>
+</ul>
+<div class="sourceCode" id="cb4"><pre class="sourceCode xml"><code class="sourceCode xml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>&lt;<span class="kw">activity</span> <span class="ot">android:name=</span><span class="st">&quot;.MainActivity&quot;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="ot">android:screenOrientation=</span><span class="st">&quot;fullUser&quot;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="ot">android:configChanges=</span><span class="st">&quot;orientation|screenSize|smallestScreenSize|screenLayout&quot;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="ot">android:exported=</span><span class="st">&quot;true&quot;</span>&gt;</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">activity</span>&gt;</span></code></pre></div>
+<h2 id="2-create-and-set-up-the-godot-project">2. Create and set up the Godot project</h2>
+<ul>
+<li><p>In your Android project root directory, create a <code>godot</code> directory</p></li>
+<li><p>Open the Godot Editor and create a Godot project in the <code>godot</code> directory we just created above</p>
+<ul>
+<li>See the sample app's <a href="https://github.com/m4gr3d/Godot-Android-Samples/tree/master/apps/gltf_viewer/godot">Godot project</a> for reference</li>
+</ul></li>
+<li><p>Configure the project settings:</p>
+<ul>
+<li>Update the Godot project's ref to match the one set in the Android project's manifest</li>
+<li>Set ref to <code>true</code></li>
+</ul></li>
+<li><p>Configure the project Android export preset:</p>
+<ul>
+<li>Within the Godot Editor export window, create a new Android export preset</li>
+<li>Enable <code>Gradle Build &gt; Use Gradle Build</code> in the Android export preset</li>
+<li>Set the <code>Gradle Build &gt; Export Format</code> to <code>Export AAR</code></li>
+<li>Set the <code>Export Path</code> for the generated <code>AAR</code> to a location accessible by the Android project. The exported project <code>AAR</code> binaries will be used as a build dependency for the Android project.</li>
+<li>Update the <code>Architectures</code> options to match the architectures supported by the Android project</li>
+<li>For this sample, we are not planning to use the <code>GodotApp</code> Android Activity provided by the Godot project, so we disable <code>Package &gt; Show in App Library</code></li>
+<li>Configure any other export options that makes sense for your project, then close the export window</li>
+</ul></li>
+<li><p>Update the Godot project script as needed</p>
+<ul>
+<li>For the sample app, the <a href="https://github.com/m4gr3d/Godot-Android-Samples/blob/master/apps/gltf_viewer/godot/main.gd">script logic</a> queries for the registered <code>GodotPlugin</code> instance, and uses it to connect to signals fired by the app logic</li>
+<li>The app logic emits a signal every time an item is selected in the list. The signal contains the filepath of the glTF model, which is used by the script logic to render the model.</li>
+</ul>
+<div class="sourceCode" id="cb5"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Node3D</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Reference to the gltf model that&#39;s currently being shown.</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">var</span> current_gltf_node: Node3D <span class="op">=</span> <span class="va">null</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>():</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Default asset to load when the app starts.</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">_load_gltf</span>(<span class="st">&quot;res://gltfs/food_kit/turkey.glb&quot;</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> app_plugin <span class="op">=</span> Engine.<span class="fu">get_singleton</span>(<span class="st">&quot;AppPlugin&quot;</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> app_plugin:</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;App plugin is available&quot;</span>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Signal fired from the app logic to update the gltf model being shown.</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        app_plugin.<span class="bu">connect</span>(<span class="op">&amp;</span><span class="st">&quot;show_gltf&quot;</span>, <span class="co">_load_gltf</span>)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;App plugin is not available&quot;</span>)</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Load the gltf model specified by the given path.</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_load_gltf</span>(gltf_path: String):</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> current_gltf_node <span class="op">!=</span> <span class="va">null</span>:</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>        <span class="fu">remove_child</span>(current_gltf_node)</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    current_gltf_node <span class="op">=</span> <span class="bu">load</span>(gltf_path).<span class="fu">instantiate</span>()</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>    <span class="fu">add_child</span>(current_gltf_node)</span></code></pre></div></li>
+</ul>
+<h2 id="3-build-and-run-the-app">3. Build and run the app</h2>
+<p>Now that the Godot project is set up, the next step is complete the configuration of the Android project's dependencies.</p>
+<p>We need to add dependencies to the <code>AAR</code> binaries generated by the Godot project export process:</p>
+<ul>
+<li><p>Add the following to the <code>dependency</code> section of the app's gradle build file, where <code>&lt;godot_project_export_path&gt;</code> points to the Godot project's export directory:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode groovy"><code class="sourceCode groovy"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>implementation <span class="fu">fileTree</span><span class="op">(</span>dir<span class="op">:</span> <span class="st">&quot;&lt;godot_project_export_path&gt;&quot;</span><span class="op">,</span> include<span class="op">:</span> <span class="op">[</span><span class="st">&quot;**/*.jar&quot;</span><span class="op">,</span> <span class="st">&quot;**/*.aar&quot;</span><span class="op">])</span></span></code></pre></div></li>
+</ul>
+<p>The export Godot project <code>AAR</code> binaries have dependencies on the <code>androidx-fragment</code> and <code>androidx-core-splashscreen</code> libraries, so they need to be included in the Android project dependencies as well.</p>
+<ul>
+<li><p>Add the following to the <code>dependency</code> section of the app's gradle build file:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode groovy"><code class="sourceCode groovy"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>implementation <span class="st">&quot;androidx.core:core-splashscreen:1.2.0&quot;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>implementation <span class="st">&quot;androidx.fragment:fragment:1.9.1&quot;</span></span></code></pre></div></li>
+</ul>
+<p>The final step is to configure the build flow, such that the Godot project is built and exported every time the sample app is built. To do so, add the following code snippet to the app's gradle build file:</p>
+<blockquote>
+<div class="sourceCode" id="cb8"><pre class="sourceCode groovy"><code class="sourceCode groovy"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="dt">def</span> godotBinary <span class="op">=</span> <span class="st">&quot;&lt;absolute_path_to_godot_binary&gt;&quot;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>tasks<span class="op">.</span><span class="fu">register</span><span class="op">(</span><span class="st">&quot;exportGodotProject&quot;</span><span class="op">,</span> Exec<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    doFirst <span class="op">{</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>godotBinary<span class="op">.</span><span class="fu">isEmpty</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="fu">GradleException</span><span class="op">(</span><span class="st">&quot;The path to the Godot editor binary was not specified.&quot;</span><span class="op">)</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">File</span> godotBinaryFile <span class="op">=</span> <span class="kw">new</span> <span class="bu">File</span><span class="op">(</span>godotBinary<span class="op">)</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span>godotBinaryFile<span class="op">.</span><span class="fu">exists</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="fu">GradleException</span><span class="op">(</span><span class="st">&quot;The path to the Godot editor binary is invalid: </span><span class="ss">$godotBinary</span><span class="st">&quot;</span><span class="op">)</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    description <span class="op">=</span> <span class="st">&quot;Export the embedded Godot project&quot;</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    workingDir <span class="fu">file</span><span class="op">(</span><span class="st">&quot;&lt;path_to_godot_project&gt;&quot;</span><span class="op">)</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    executable godotBinary</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    args <span class="st">&quot;--headless&quot;</span><span class="op">,</span> <span class="st">&quot;--export-release&quot;</span><span class="op">,</span> <span class="st">&quot;&lt;android_export_preset_name&gt;&quot;</span><span class="op">,</span> <span class="st">&quot;&lt;export_path_relative_to_workingDir&gt;&quot;</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>afterEvaluate <span class="op">{</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    tasks<span class="op">.</span><span class="fu">named</span><span class="op">(</span><span class="st">&quot;preBuild&quot;</span><span class="op">).</span><span class="fu">configure</span> <span class="op">{</span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>        <span class="fu">dependsOn</span><span class="op">(</span><span class="st">&quot;exportGodotProject&quot;</span><span class="op">)</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+</blockquote>
+<p>Where:</p>
+<ul>
+<li><code>&lt;absolute_path_to_godot_binary&gt;</code> is the absolute path to the Godot editor binary</li>
+<li><code>&lt;path_to_godot_project&gt;</code> is the path to the Godot project</li>
+<li><code>&lt;android_export_preset_name&gt;</code> is the name of the Android export preset configured in the Godot project</li>
+<li><code>&lt;export_path_relative_to_workingDir&gt;</code> is the <code>Export Path</code> configured in the Godot project <strong>relative to the project path or absolute</strong></li>
+</ul>
+<p>Once this is completed, build and run the Android app. If set up correctly, the host Activity will initialize the Godot Engine on startup, and run the embedded Godot project.</p>
+<p>While the app is running on device, you can check <a href="https://developer.android.com/studio/debug/logcat">Android logcat</a> to investigate any errors or crashes.</p>
+<p>For reference, check the <a href="https://github.com/m4gr3d/Godot-Android-Samples/blob/master/apps/gltf_viewer/README.md">build and install instructions</a> for the GLTF Viewer sample app.</p>
+
+</main>
+<script>window.SITE_ROOT = "../../../../";</script>
+<script src="../../../../assets/app.js" defer></script>
+</body>
+</html>

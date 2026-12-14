@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using Trail3D — Godot 4.8 docs (MD)</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<aside id="sidebar">
+  <div id="side-head">
+    <a id="home" href="../../../index.html">godot-docs-md</a>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
+    <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="tree" aria-label="Table of contents"></nav>
+</aside>
+<main id="content">
+<h1 id="using-trail3d">Using Trail3D</h1>
+<blockquote>
+<p><strong>See also:</strong> The Trail3D node is separate from the ref functionality available in GPUParticles3D.</p>
+<p>Particle trails are only supported in the Forward+ and Mobile renderers, while Trail3D works with all renderers. However, Trail3D doesn't support displaying trails behind individual particles. Instead, Trail3D is designed for standalone trail effects.</p>
+</blockquote>
+<p>Since Godot 4.8, Godot features a <code>class_Trail3D</code> node that can be used to create trails in 3D space. This node is designed to be used for standalone trail effects, such as sword slashes or tire tracks.</p>
+<blockquote>
+<p><strong>See also:</strong> You can see how trails work in the <a href="https://github.com/godotengine/godot-demo-projects/tree/master/3d/trails">3D Trails demo project</a>.</p>
+</blockquote>
+<h2 id="trail3d-properties">Trail3D properties</h2>
+<h3 id="emitting">Emitting</h3>
+<p>If enabled, the trail is actively emitting. This can be disabled to stop the trail from emitting new segments, while still allowing the existing segments to fade out over time.</p>
+<p>If you re-enable the <strong>Emitting</strong> property after disabling it, the trail will reset, which means all existing segments will be cleared. It will then start emitting new segments from the current position of the Trail3D node.</p>
+<div class="tip">
+<div class="title">
+<p>Tip</p>
+</div>
+<p>With the exception of <strong>Emitting</strong>, <strong>Limit Mode</strong>, and <strong>Mesh Alignment</strong>, all other properties can be adjusted at runtime without causing the trail to be reset.</p>
+<p>The trail is emitted based on the node's movement. If you need to visualize it while changing properties, consider setting its <strong>Limit Mode</strong> to <strong>Length</strong>, then move it around and adjust the properties.</p>
+</div>
+<h3 id="limit-mode">Limit Mode</h3>
+<ul>
+<li><strong>Time:</strong> The trail fades over a duration set in <strong>Lifetime</strong>. The trail's length is effectively determined by the node's movement speed, with the trail appearing longer at higher speeds.</li>
+<li><strong>Length:</strong> The trail's length is fixed and determined by the <strong>Max Length</strong> property. The trail's lifetime is effectively determined by the node's movement speed. If the trail does not move, it remains visible indefinitely.</li>
+</ul>
+<h3 id="width">Width</h3>
+<p>The trail's width in meters.</p>
+<h3 id="width-curve">Width Curve</h3>
+<p>This curve acts as a multiplier for the trail's width along the length of the trail. Use it to create trails that taper off or have a specific shape. The curve's horizontal axis represents the trail's length (with X = 0 being the start of the trail), while the vertical axis represents the width multiplier.</p>
+<p>The width curve is applied on a per-vertex basis. If the curve appears to be applied incorrectly, try decreasing the <strong>Min Section Length</strong> property to create more vertices along the trail.</p>
+<h3 id="color">Color</h3>
+<p>The trail's color and opacity (determined by the color's alpha channel).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For both <strong>Color</strong> and <strong>Color Gradient</strong>, the color is set using vertex colors. If using a custom shader, make sure to multiply <code>ALBEDO</code> and <code>ALPHA</code> by <code>COLOR.rgb</code> and <code>COLOR.a</code> respectively in <code>fragment()</code>.</p>
+<p>HDR colors from this property are clamped to the SDR range, as vertex colors in Godot are clamped between <code>0.0</code> and <code>1.0</code> for each channel. To get brighter colors out of this property, set the material mode to <strong>Custom</strong>, and in the custom shader, add a brightness multiplier <code>float</code> uniform to the shader and use it to multiply the final color in <code>fragment()</code>.</p>
+</div>
+<h3 id="color-gradient">Color Gradient</h3>
+<p>This gradient acts as a multiplier for the trail's color along the length of the trail. Use it to create trails that fade out or change color over time. The gradient's horizontal axis represents the trail's length (with X = 0 being the start of the trail), while the vertical axis represents the color multiplier.</p>
+<p>The color gradient is applied on a per-vertex basis. If the gradient appears to be applied incorrectly, try decreasing the <strong>Min Section Length</strong> property to create more vertices along the trail.</p>
+<h3 id="mesh-alignment">Mesh Alignment</h3>
+<p>When using the <strong>Local</strong> mode, the generated mesh is aligned to the local space of the trail. This means the mesh rotates and scales based on the trail's movement and orientation. For example, if you are using a <code>class_Path3D</code> + <code>class_PathFollow3D</code> setup to draw a trail along a path, the path's tilt is taken into account. This is generally the mode to use for effects like sword slashes.</p>
+<p>When using the <strong>Billboard</strong> mode, the trail will always face the camera, regardless of its orientation or movement. The node's scale is also ignored. This mode is useful to create effects that need to be visible from any angle, such as smoke or fire trails.</p>
+<p><em>Image: Comparison of local and billboard mesh alignment modes (with shading enabled to ease visualization)</em></p>
+<p>Comparison of local and billboard mesh alignment modes (with shading enabled to ease visualization)</p>
+<h3 id="material-mode">Material Mode</h3>
+<p>Controls what material is used to display the trail. The available options are:</p>
+<ul>
+<li><strong>Default:</strong> Provides an unshaded material with "mix" blending.</li>
+<li><strong>Default Additive:</strong> Same as the Default material, but uses additive blending instead. You can use it for energy-based effects such as lasers or magic spells.</li>
+<li><strong>Custom:</strong> A user-provided ref that can be edited. It is prefilled with a shader that provides the desired billboarding mode, based on the value of the <strong>Mesh Alignment</strong> property at the time you select the <strong>Custom</strong> material mode. You can edit this shader to create your own effects, such as displaying textures or distorting the trail's vertices.</li>
+</ul>
+<p><em>Image: Comparison of untextured and textured trails (with GradientTexture2D for tapered or dashed trails)</em></p>
+<p>Comparison of untextured and textured trails (with GradientTexture2D for tapered or dashed trails)</p>
+<p><em>Image: Example of trails using textures and vertex distortion to achieve lightning or smoke effects</em></p>
+<p>Example of trails using textures and vertex distortion to achieve lightning or smoke effects</p>
+<p>There are several examples of custom trail shaders in the <a href="https://github.com/godotengine/godot-demo-projects/tree/master/3d/trails">3D Trails demo project</a>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you change the <strong>Mesh Alignment</strong> property after switching to the <strong>Custom</strong> material mode, you will need to adapt your custom shader accordingly:</p>
+<ul>
+<li>If using the <strong>Local</strong> mode, remove the billboarding code below from the <code>vertex()</code> function.</li>
+<li>If using the <strong>Billboard</strong> mode, ensure that the billboarding code is present in the <code>vertex()</code> function:</li>
+</ul>
+<div class="sourceCode" id="cb1"><pre class="sourceCode glsl"><code class="sourceCode glsl"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="fu">vertex</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Billboarding code for trails.</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// `CUSTOM0` contains the tangent and width of the trail.</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">if</span> <span class="op">(</span><span class="bu">dot</span><span class="op">(</span>CUSTOM0<span class="op">.</span><span class="fu">xyz</span><span class="op">,</span> CUSTOM0<span class="op">.</span><span class="fu">xyz</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0.0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        <span class="dt">vec3</span> p <span class="op">=</span> <span class="op">(</span><span class="bu">inverse</span><span class="op">(</span>MODELVIEW_MATRIX<span class="op">)</span> <span class="op">*</span> <span class="dt">vec4</span><span class="op">(</span><span class="fl">0.0</span><span class="op">,</span> <span class="fl">0.0</span><span class="op">,</span> <span class="fl">0.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">)).</span><span class="fu">xyz</span><span class="op">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        p <span class="op">=</span> VERTEX <span class="op">-</span> p<span class="op">;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">vec3</span> t <span class="op">=</span> CUSTOM0<span class="op">.</span><span class="fu">xyz</span><span class="op">;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        <span class="dt">vec3</span> binormal <span class="op">=</span> <span class="bu">normalize</span><span class="op">(</span><span class="bu">cross</span><span class="op">(</span>p<span class="op">,</span> t<span class="op">));</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="dt">vec3</span> normal <span class="op">=</span> <span class="bu">normalize</span><span class="op">(</span><span class="bu">cross</span><span class="op">(</span>t<span class="op">,</span> binormal<span class="op">));</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="dt">vec3</span> tangent <span class="op">=</span> <span class="bu">normalize</span><span class="op">(</span><span class="bu">cross</span><span class="op">(</span>binormal<span class="op">,</span> normal<span class="op">));</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        VERTEX <span class="op">+=</span> CUSTOM0<span class="op">.</span><span class="fu">w</span> <span class="op">*</span> binormal<span class="op">;</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        NORMAL <span class="op">=</span> normal<span class="op">;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        TANGENT <span class="op">=</span> tangent<span class="op">;</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        BINORMAL <span class="op">=</span> binormal<span class="op">;</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+</div>
+<h3 id="tiling-mode">Tiling Mode</h3>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This tiling mode only has a visible effect on trails that use a custom shader, as there is currently no way to supply a texture in the default shader.</p>
+</div>
+<p>There are two tiling modes available for the Trail3D's UV map:</p>
+<ul>
+<li><strong>Unit:</strong> The UV spans the trail's entire length. The UV's aspect ratio will change according to the trail's length, which can cause stretching of the texture.</li>
+<li><strong>Length:</strong> The UV has a fixed length in world space. The UV's aspect ratio is unaffected by the trail's length.</li>
+</ul>
+<p>In both modes, the <strong>Tiling Multiplier</strong> property can be used to scale the UVs. When using the <strong>Unit</strong> tiling mode, a value of <code>1.0</code> means that the UVs will span the entire length of the trail, while a value of <code>2.0</code> will repeat the texture twice along the trail's length. This value can be set to a negative number to flip the UVs.</p>
+<p>When <strong>Tiling Mode</strong> is set to <strong>Length</strong>, you can also enable <strong>Pin UV</strong> to ensure UVs don't move in world space when the trail moves:</p>
+<p><em>Video: Comparison of Trail3D UV modes</em></p>
+<h3 id="min-section-length">Min Section Length</h3>
+<p>The <strong>Min Section Length</strong> property determines the trail's detail level. Lower values result in a trail with more segments, while higher values create a trail with fewer segments. Trails with more segments will look smoother in curved sections, and allow width/color curves to be represented more accurately.</p>
+<p>Adjust this value based on the trail's typical movement speed, the desired visual effect, and performance considerations (lower values are more demanding on the CPU and GPU). Trails with shorter lifetimes can generally use lower values, while trails with longer lifetimes may require higher values to avoid excessive segment counts.</p>
+<p><em>Image: Comparison of different Min Section Length values on a corkscrew trail effect</em></p>
+<p>Comparison of different Min Section Length values on a corkscrew trail effect</p>
+<p>A lower value also allows the trail to better follow the object, with less of a visible gap between the object and the beginning of the trail:</p>
+<p><em>Image: Comparison of different Min Section Length values on a sword slash effect</em></p>
+<p>Comparison of different Min Section Length values on a sword slash effect</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>There is a hard limit of 65,536 vertices per trail. If this limit is reached, a warning is printed and the trail will look incorrect. In this case, you should increase <strong>Min Section Length</strong>, or decrease the trail's lifetime or maximum length to reduce its vertex count.</p>
+</div>
+
+</main>
+<script>window.SITE_ROOT = "../../../";</script>
+<script src="../../../assets/app.js" defer></script>
+</body>
+</html>

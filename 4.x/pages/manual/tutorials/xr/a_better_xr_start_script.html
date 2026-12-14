@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A better XR start script — Godot 4.7 docs (MD)</title>
+<title>A better XR start script — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -18,7 +18,7 @@
 </aside>
 <main id="content">
 <h1 id="a-better-xr-start-script">A better XR start script</h1>
-<p>In <code>doc_setting_up_xr</code> we introduced a startup script that initialises our setup which we used as our script on our main node. This script performs the minimum steps required for any given interface.</p>
+<p>In <code>doc_setting_up_xr</code> we introduced a startup script that initializes our setup which we used as our script on our main node. This script performs the minimum steps required for any given interface.</p>
 <p>When using OpenXR there are a number of improvements we should do here. For this we've created a more elaborate starting script. You will find these used in our demo projects.</p>
 <p>Alternatively, if you are using XR Tools (see <code>doc_introducing_xr_tools</code>) it contains a version of this script updated with some features related to XR tools.</p>
 <p>Below we will detail out the script used in our demos and explain the parts that are added.</p>
@@ -77,11 +77,11 @@
 <span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span></code></pre></div>
 <h2 id="our-updated-ready-function">Our updated ready function</h2>
-<p>We add a few things to the ready function.</p>
+<p>We add a few things to the <code>_ready</code> function.</p>
 <p>If we're using the mobile or forward+ renderer we set the viewport's <code>vrs_mode</code> to <code>VRS_XR</code>. On platforms that support this, this will enable foveated rendering.</p>
 <p>If we're using the compatibility renderer, we check if the OpenXR foveated rendering settings are configured and if not, we output a warning. See ref for further details.</p>
 <p>We hook up a number of signals that will be emitted by the ref. We'll provide more detail about these signals as we implement them.</p>
-<p>We also quit our application if we couldn't successfully initialise OpenXR. Now this can be a choice. If you are making a mixed mode game you setup the VR mode of your game on success, and setup the non-VR mode of your game on failure. However, when running a VR only application on a standalone headset, it is nicer to exit on failure than to hang the system.</p>
+<p>We also quit our application if we couldn't successfully initialize OpenXR. Now this can be a choice. If you are making a mixed mode game you setup the VR mode of your game on success, and setup the non-VR mode of your game on failure. However, when running a VR only application on a standalone headset, it is nicer to exit on failure than to hang the system.</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>...</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Called when the node enters the scene tree for the first time.</span></span>
@@ -252,9 +252,12 @@
 <p>This signal is emitted by OpenXR when our game becomes visible but is not focused. This is a bit of a weird description in OpenXR but it basically means that our game has just started and we're about to switch to the focused state next, that the user has opened a system menu or the user has just took their headset off.</p>
 <p>On receiving this signal we'll update our focused state, we'll change the process mode of our node to disabled which will pause processing on this node and its children, and emit our <code>focus_lost</code> signal.</p>
 <p>If you've added this script to your root node, this means your game will automatically pause when required. If you haven't, you can connect a method to the signal that performs additional changes.</p>
-<blockquote>
-<p><strong>Note:</strong> While your game is in visible state because the user has opened a system menu, Godot will keep rendering frames and head tracking will remain active so your game will remain visible in the background. However controller and hand tracking will be disabled until the user exits the system menu.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>While your game is in visible state because the user has opened a system menu, Godot will keep rendering frames and head tracking will remain active so your game will remain visible in the background. However controller and hand tracking will be disabled until the user exits the system menu.</p>
+</div>
 <div class="sourceCode" id="cb9"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>...</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Handle OpenXR visible state</span></span>
@@ -298,9 +301,12 @@
 <h2 id="on-focused-state">On focused state</h2>
 <p>This signal is emitted by OpenXR when our game gets focus. This is done at the completion of our startup, but it can also be emitted when the user exits a system menu, or put their headset back on.</p>
 <p>Note also that when your game starts while the user is not wearing their headset, the game stays in 'visible' state until the user puts their headset on.</p>
-<blockquote>
-<p><strong>Warning:</strong> It is thus important to keep your game paused while in visible mode. If you don't the game will keep on running while your user isn't interacting with your game. Also when the game returns to the focused mode, suddenly all controller and hand tracking is re-enabled and could have game breaking consequences if you do not react to this accordingly. Be sure to test this behavior in your game!</p>
-</blockquote>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>It is thus important to keep your game paused while in visible mode. If you don't the game will keep on running while your user isn't interacting with your game. Also when the game returns to the focused mode, suddenly all controller and hand tracking is re-enabled and could have game breaking consequences if you do not react to this accordingly. Be sure to test this behavior in your game!</p>
+</div>
 <p>While handling our signal we will update the focuses state, unpause our node and emit our <code>focus_gained</code> signal.</p>
 <div class="sourceCode" id="cb11"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>...</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>

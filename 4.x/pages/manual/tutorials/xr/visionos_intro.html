@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XR on visionOS — Godot 4.8 docs (MD)</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<aside id="sidebar">
+  <div id="side-head">
+    <a id="home" href="../../../index.html">godot-docs-md</a>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
+    <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="tree" aria-label="Table of contents"></nav>
+</aside>
+<main id="content">
+<h1 id="xr-on-visionos">XR on visionOS</h1>
+<p>To use the XR mode on visionOS, start by ref:</p>
+<ul>
+<li>enable <strong>XR shaders</strong>.</li>
+<li>add an <code>class_XROrigin3D</code>.</li>
+<li>add an <code>class_XRCamera3D</code>.</li>
+</ul>
+<p>You can initialize the visionOS XR interface similarly to any other <code>class_XRInterface</code>. In your viewport, enable <code>use_xr</code>, enable <code>use_hdr_2d</code>, and set <code>vrs_mode</code> to <code>Viewport.VRS_XR</code>.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>() <span class="op">-&gt;</span> void:</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> interface <span class="op">=</span> XRServer.<span class="fu">find_interface</span>(<span class="st">&quot;visionOS&quot;</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> interface <span class="kw">and</span> interface.<span class="fu">initialize</span>():</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> viewport: Viewport <span class="op">=</span> <span class="fu">get_viewport</span>()</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        viewport.use_hdr_2d <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        viewport.vrs_mode <span class="op">=</span> Viewport.VRS_XR</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        viewport.use_xr <span class="op">=</span> <span class="va">true</span></span></code></pre></div>
+<h2 id="hand-and-controller-tracking">Hand and controller tracking</h2>
+<p>You can enable hand and controller tracking in the project settings. visionOS will show a prompt asking for authorization when the game is launched. You can customize the prompt's message, in the export settings, to explain why your game needs hand or controller tracking.</p>
+<p>The Godot nodes to use controller and hand tracking are the same as the other XRInterfaces: <code>class_XRController3D</code>, <code>class_XRHandTracker</code>, and <code>class_XRHandModifier3D</code>.</p>
+<h2 id="transparent-background">Transparent background</h2>
+<p>When using <strong>Mixed</strong> immersion, the game is displayed as alpha-premultiplied on top of your physical surroundings. To get a fully transparent background, use a black background color with an alpha of 0. Any color other than black will render as additive on top of passthrough, even if alpha is 0.</p>
+<p>Here are examples of different background modes:</p>
+<p>|| || || || || || || ||</p>
+<p>If you are using a colored background (either a flat color or a custom sky), make sure to ref.</p>
+<h2 id="mobile-renderer">Mobile renderer</h2>
+<p>The immersive mode on visionOS only supports the Mobile renderer. The game will fall back to the Mobile renderer, even if your project is configured to use Forward+.</p>
+<p>However, you might want to increase the ref in the <strong>Project Settings</strong> since Godot's default quality for shadows is lower on mobile.</p>
+<h2 id="depth-re-projection">Depth Re-projection</h2>
+<p>visionOS uses the depth buffer of your rendered scene to re-project frames when the game doesn't render at the display's refresh rate. Be mindful of this when rendering transparent objects: write to the depth buffer for opaque parts that should be re-projected but do not write to the depth buffer for transparent or invisible objects that are less opaque than their background.</p>
+<p>For transparent objects on top of the passthrough background (such as particles or ref), make sure that at least one layer is writing depth, to avoid having ref.</p>
+<h1 id="troubleshooting">Troubleshooting</h1>
+<h2 id="block-shaped-artifacts-around-edges">Block-shaped artifacts around edges</h2>
+<p>If you see block-shaped artifacts around the edges, this is because Godot's sky shader does not write to depth and visionOS only displays content that has written depth.</p>
+<p>Fix this by doing one of the following:</p>
+<ol type="1">
+<li>Make the sky black if you want a transparent background.</li>
+<li>Add a full-screen quad that writes depth to the background, if you want to render a virtual sky (opaque or semi-transparent).</li>
+</ol>
+<p>To write depth to the sky, add a <code>class_MeshInstance3D</code> with the following shader:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode glsl"><code class="sourceCode glsl"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>shader_type spatial<span class="op">;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>render_mode unshaded<span class="op">,</span> fog_disabled<span class="op">,</span> depth_draw_always<span class="op">,</span> blend_add<span class="op">;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">// visionOS interprets a depth of 0 as having no content.</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="pp">#define DEPTH_BIAS 0.00000001</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">// between 0 (transparent background) and 1 (opaque background).</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">uniform</span> <span class="dt">float</span> alpha<span class="op">:</span> <span class="fu">hint_range</span><span class="op">(</span><span class="dv">0</span><span class="op">,</span> <span class="dv">1</span><span class="op">)</span> <span class="op">=</span> <span class="fl">1.0</span><span class="op">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="fu">vertex</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    POSITION <span class="op">=</span> <span class="dt">vec4</span><span class="op">(</span>VERTEX<span class="op">.</span><span class="fu">xy</span><span class="op">,</span> DEPTH_BIAS<span class="op">,</span> <span class="fl">1.0</span><span class="op">);</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="fu">fragment</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    ALBEDO <span class="op">=</span> <span class="dt">vec3</span><span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    ALPHA <span class="op">=</span> alpha<span class="op">;</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>And the following geometry:</p>
+<p>|| || ||</p>
+<p>This object does the following:</p>
+<ul>
+<li>renders in <code>[-1.0; 1.0]</code> in screen space.</li>
+<li>writes depth to <code>0.00000001</code> and alpha to <code>1.0</code> (or another alpha if you want semi-transparency).</li>
+<li>renders as the first transparent object.</li>
+<li>never gets culled.</li>
+</ul>
+<p>This is similar to doing ref in Godot, but is just writing depth and alpha.</p>
+<h2 id="camera-near-plane">Camera near plane</h2>
+<p>visionOS (and more specifically <a href="https://developer.apple.com/documentation/compositorservices">CompositorServices</a>) requires the near plane of the <code>class_XRCamera3D</code> to be at least 0.1 meters.</p>
+<p>If you use a value below 0.1, the scene won't render. To solve this:</p>
+<ul>
+<li>increase the near value of you <em>XRCamera3D</em> to be <code>0.1</code> or greater.</li>
+<li>take into account the <em>world_scale</em> (including floating-point precision errors): <code>znear = 0.1 * world_scale + margin</code>.</li>
+<li>make sure that the <em>XRCamera3D</em> is the current camera, because Godot derives the near/far planes from the camera on your viewport, which might not be the <em>XRCamera3D</em>. You can check the current camera with <code>get_viewport().get_camera_3d()</code>.</li>
+</ul>
+<h2 id="crash-after-freezing-for-2-seconds">Crash after freezing for 2 seconds</h2>
+<p>On visionOS, the OS kills CompositorServices apps if they hang for more than 2 seconds (except on the first frame).</p>
+<p>Godot does not currently support loading shaders in the background without freezing the render thread; you can fix this error by loading all your shaders upfront in the first scene of your Godot game.</p>
+<blockquote>
+<p><strong>Attention:</strong> The 2 seconds timeout does not apply when the app is attached to Xcode. So make sure to test your game without launching from Xcode, before sharing it with more people, especially if it has long loading times.</p>
+</blockquote>
+
+</main>
+<script>window.SITE_ROOT = "../../../";</script>
+<script src="../../../assets/app.js" defer></script>
+</body>
+</html>

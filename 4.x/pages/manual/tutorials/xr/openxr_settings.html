@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenXR Settings — Godot 4.7 docs (MD)</title>
+<title>OpenXR Settings — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -32,17 +32,20 @@
 <li><code>Head Mounted</code> devices such as a Meta Quest, Valve Index, or Magic Leap,</li>
 <li><code>Handheld</code> devices such as phones.</li>
 </ul>
-<p>If the device on which you run your game does not match the selection here, OpenXR will fail to initialise.</p>
+<p>If the device on which you run your game does not match the selection here, OpenXR will fail to initialize.</p>
 <h3 id="view-configuration">View Configuration</h3>
 <p>This specifies the view configuration your game is designed for:</p>
 <ul>
 <li><code>Mono</code>, your game provides a single image output. E.g. phone based AR;</li>
 <li><code>Stereo</code>, your game provides stereo image output. E.g. head mounted devices.</li>
 </ul>
-<p>If the device on which you run your game does not match the selection here, OpenXR will fail to initialise.</p>
-<blockquote>
-<p><strong>Note:</strong> OpenXR has additional view configurations for very specific devices that Godot doesn't support yet. For instance, Varjo headsets have a quad view configuration that outputs two sets of stereo images. These may be supported in the near future.</p>
-</blockquote>
+<p>If the device on which you run your game does not match the selection here, OpenXR will fail to initialize.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>OpenXR has additional view configurations for very specific devices that Godot doesn't support yet. For instance, Varjo headsets have a quad view configuration that outputs two sets of stereo images. These may be supported in the near future.</p>
+</div>
 <h3 id="reference-space">Reference Space</h3>
 <p>Within XR all elements like the player's head and hands are tracked within a tracking volume. At the base of this tracking volume is our origin point, which maps our virtual space to the real space. There are however different scenarios that place this point in different locations, depending on the XR system used. In OpenXR these scenarios are well defined and selected by setting a reference space.</p>
 <h4 id="local">Local</h4>
@@ -50,12 +53,18 @@
 <p>This reference space however does not prevent the user from walking away so you will need to detect if the user does so if you wish to prevent the user from leaving the vehicle they are controlling, which could potentially be game breaking.</p>
 <p>This reference space is the best option for games like flight simulators or racing simulators where we want to place the ref node where the player's head should be.</p>
 <p>When the user enacts the recenter option on their headset, the method of which is different per XR runtime, the XR runtime will move the ref to the ref node. The ref will also emit the <code>pose_recentered</code> signal so your game can react accordingly.</p>
-<blockquote>
-<p><strong>Note:</strong> Any other XR tracked elements such as controllers or anchors will also be adjusted accordingly.</p>
-</blockquote>
-<blockquote>
-<p><strong>Warning:</strong> You should <strong>not</strong> call <code>center_on_hmd</code> when using this reference space.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Any other XR tracked elements such as controllers or anchors will also be adjusted accordingly.</p>
+</div>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>You should <strong>not</strong> call <code>center_on_hmd</code> when using this reference space.</p>
+</div>
 <h4 id="stage">Stage</h4>
 <p>The stage reference space is our default reference space and places our origin point at the center of our play space. For XR runtimes that allow you to draw out a guardian boundary this location and its orientation is often set by the user. Other XR runtimes may decide on the placement of this point by other means. It is however a stationary point in the real world.</p>
 <p>This reference space is the best option for room scale games where the user is expected to walk around a larger space, or for games where there is a need to switch between game modes. See ref for more information.</p>
@@ -65,23 +74,35 @@
 <li>Calling <code>XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, false)</code> will move the ref node to the ref node similar to the <code>Local</code> reference space.</li>
 <li>Calling <code>XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, true)</code> will move the ref node above the ref node keeping the player's height, similar to the <code>Local Floor</code> reference space.</li>
 </ul>
-<blockquote>
-<p><strong>Note:</strong> Any other XR tracked elements such as controllers or anchors will also be adjusted accordingly.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Any other XR tracked elements such as controllers or anchors will also be adjusted accordingly.</p>
+</div>
 <h4 id="local-floor">Local Floor</h4>
 <p>The local floor reference space is similar to the local reference space as it positions the origin point where the player is. In this mode however the height of the player is kept. Same as with the local reference space, some XR runtimes will persist this location over sessions.</p>
 <p>It is thus not guaranteed the player will be standing on the origin point, the only guarantee is that they were standing there when the user last recentered. The player is thus also free to walk away.</p>
 <p>This reference space is the best option of games where the user is expected to stand in the same location or for AR type games where the user's interface elements are bound to the origin node and are quickly placed at the player's location on recenter.</p>
 <p>When the user enacts the recenter option on their headset, the method of which is different per XR runtime, the XR runtime will move the ref above the ref node but keeping the player's height. The ref will also emit the <code>pose_recentered</code> signal so your game can react accordingly.</p>
-<blockquote>
-<p><strong>Warning:</strong> Be careful using this mode in combination with virtual movement of the player. The user recentering in this scenario can be unpredictable unless you counter the move when handling the recenter signal. This can even be game breaking as the effect in this scenario would be the player teleporting to whatever abstract location the origin point was placed at during virtual movement, including the ability for players teleporting into locations that should be off limits. It is better to use the Stage mode in this scenario and limit resetting to orientation only when a <code>pose_recentered</code> signal is received.</p>
-</blockquote>
-<blockquote>
-<p><strong>Note:</strong> Any other XR tracked elements such as controllers or anchors will also be adjusted accordingly.</p>
-</blockquote>
-<blockquote>
-<p><strong>Warning:</strong> You should <strong>not</strong> call <code>center_on_hmd</code> when using this reference space.</p>
-</blockquote>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>Be careful using this mode in combination with virtual movement of the player. The user recentering in this scenario can be unpredictable unless you counter the move when handling the recenter signal. This can even be game breaking as the effect in this scenario would be the player teleporting to whatever abstract location the origin point was placed at during virtual movement, including the ability for players teleporting into locations that should be off limits. It is better to use the Stage mode in this scenario and limit resetting to orientation only when a <code>pose_recentered</code> signal is received.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Any other XR tracked elements such as controllers or anchors will also be adjusted accordingly.</p>
+</div>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>You should <strong>not</strong> call <code>center_on_hmd</code> when using this reference space.</p>
+</div>
 <h3 id="environment-blend-mode">Environment Blend Mode</h3>
 <p>The environment blend mode defines how our rendered output is blended into "the real world" provided this is supported by the headset.</p>
 <ul>
@@ -90,28 +111,37 @@
 <li><code>Alpha</code> means our output is blended with the real world using the alpha output (viewport should have transparent background enabled), this is an AR mode where optics can fully obscure the real world (Magic Leap, all pass through devices, etc.).</li>
 </ul>
 <p>If a mode is selected that is not supported by the headset, the first available mode will be selected.</p>
-<blockquote>
-<p><strong>Note:</strong> Some OpenXR devices have separate systems for enabling/disabling passthrough. From Godot 4.3 onwards selecting the alpha blend mode will also perform these extra steps. This does require the latest vendor plugin to be installed.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Some OpenXR devices have separate systems for enabling/disabling passthrough. From Godot 4.3 onwards selecting the alpha blend mode will also perform these extra steps. This does require the latest vendor plugin to be installed.</p>
+</div>
 <h3 id="foveation-level">Foveation Level</h3>
 <p>Sets the foveation level used when rendering provided this feature is supported by the hardware used. Foveation is a technique where the further away from the center of the viewport we render content, the lower resolution we render at. Most XR runtimes only support fixed foveation, but some will take eye tracking into account and use the focal point for this effect.</p>
 <p>The higher the level, the better the performance gains, but also the more reduction in quality there is in the user's peripheral vision.</p>
-<blockquote>
-<p><strong>Note:</strong> <strong>Compatibility renderer only</strong>, for Mobile and Forward+ renderer, set the <code>vrs_mode</code> property on ref to <code>VRS_XR</code>.</p>
-</blockquote>
-<blockquote>
-<p><strong>Warning:</strong> This feature is disabled if post effects are used such as glow, bloom, or DOF.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When using the Mobile and Forward+ renderer, the <code>vrs_mode</code> property on <code>class_viewport</code> must be set to <code>VRS_XR</code> for foveation to take effect.</p>
+</div>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>This feature is disabled if post effects are used such as glow, bloom, or DOF.</p>
+</div>
 <h3 id="foveation-dynamic">Foveation Dynamic</h3>
 <p>When enabled the foveation level will be adjusted automatically depending on current GPU load. It will be adjusted between low and the select foveation level in the previous setting. It is therefore best to combine this setting with foveation level set to high.</p>
-<blockquote>
-<p><strong>Note:</strong> <strong>Compatibility renderer only</strong></p>
-</blockquote>
 <h3 id="submit-depth-buffer">Submit Depth Buffer</h3>
 <p>If enabled an OpenXR supplied depth buffer will be used while rendering which is submitted alongside the rendered image. The XR runtime can use this for improved reprojection.</p>
-<blockquote>
-<p><strong>Note:</strong> Enabling this feature will disable stencil support during rendering. Not many XR runtimes make use of this, it is advised to leave this setting off unless it provides noticeable benefits for your use case.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Enabling this feature will disable stencil support during rendering. Not many XR runtimes make use of this, it is advised to leave this setting off unless it provides noticeable benefits for your use case.</p>
+</div>
 <h3 id="startup-alert">Startup Alert</h3>
 <p>If enabled, this will result in an alert message presented to the user if OpenXR fails to start. We don't always receive feedback from the XR system as to why starting fails. If we do, we log this to the console. Common failure reasons are:</p>
 <ul>
@@ -134,7 +164,7 @@
 <li>Only works with stereo rendering.</li>
 </ul>
 <h3 id="hand-tracking">Hand Tracking</h3>
-<p>This enables the hand tracking extension when supported by the device used. This is on by default for legacy reasons. The hand tracking extension provides access to data that allows you to visualise the user's hands with correct finger positions. Depending on platform capabilities the hand tracking data can be inferred from controller inputs, come from data gloves, come from optical hand tracking sensors or any other applicable source.</p>
+<p>This enables the hand tracking extension when supported by the device used. This is on by default for legacy reasons. The hand tracking extension provides access to data that allows you to visualize the user's hands with correct finger positions. Depending on platform capabilities the hand tracking data can be inferred from controller inputs, come from data gloves, come from optical hand tracking sensors or any other applicable source.</p>
 <p>If your game only supports controllers this should be turned off.</p>
 <p>See the page on ref for additional details.</p>
 <h3 id="hand-tracking-unobstructed-data-source">Hand Tracking Unobstructed Data Source</h3>

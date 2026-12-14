@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Data preferences — Godot 4.7 docs (MD)</title>
+<title>Data preferences — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -19,8 +19,11 @@
 <main id="content">
 <h1 id="data-preferences">Data preferences</h1>
 <p>Ever wondered whether one should approach problem X with data structure Y or Z? This article covers a variety of topics related to these dilemmas.</p>
-<blockquote>
-<p><strong>Note:</strong> This article makes references to "[something]-time" operations. This terminology comes from algorithm analysis' <a href="https://rob-bell.net/2009/06/a-beginners-guide-to-big-o-notation/">Big O Notation</a>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This article makes references to "[something]-time" operations. This terminology comes from algorithm analysis' <a href="https://rob-bell.net/2009/06/a-beginners-guide-to-big-o-notation/">Big O Notation</a>.</p>
 <p>Long-story short, it describes the worst-case scenario of runtime length. In laymen's terms:</p>
 <p>"As the size of a problem domain increases, the runtime length of the algorithm..."</p>
 <ul>
@@ -31,13 +34,16 @@
 </ul>
 <p>Imagine if one had to process 3 million data points within a single frame. It would be impossible to craft the feature with a linear-time algorithm since the sheer size of the data would increase the runtime far beyond the time allotted. In comparison, using a constant-time algorithm could handle the operation without issue.</p>
 <p>By and large, developers want to avoid engaging in linear-time operations as much as possible. But, if one keeps the scale of a linear-time operation small, and if one does not need to perform the operation often, then it may be acceptable. Balancing these requirements and choosing the right algorithm / data structure for the job is part of what makes programmers' skills valuable.</p>
-</blockquote>
+</div>
 <h2 id="array-vs-dictionary-vs-object">Array vs. Dictionary vs. Object</h2>
 <p>Godot stores all variables in the scripting API in the ref class. Variants can store Variant-compatible data structures such as ref and ref as well as ref.</p>
 <p>Godot implements Array as a <code>Vector&lt;Variant&gt;</code>. The engine stores the Array contents in a contiguous section of memory, i.e. they are in a row adjacent to each other.</p>
-<blockquote>
-<p><strong>Note:</strong> For those unfamiliar with C++, a Vector is the name of the array object in traditional C++ libraries. It is a "templated" type, meaning that its records can only contain a particular type (denoted by angled brackets). So, for example, a ref would be something like a <code>Vector&lt;String&gt;</code>.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For those unfamiliar with C++, a Vector is the name of the array object in traditional C++ libraries. It is a "templated" type, meaning that its records can only contain a particular type (denoted by angled brackets). So, for example, a ref would be something like a <code>Vector&lt;String&gt;</code>.</p>
+</div>
 <p>Contiguous memory stores imply the following operation performance:</p>
 <ul>
 <li><p><strong>Iterate:</strong> Fastest. Great for loops.</p>
@@ -136,12 +142,15 @@
 </ul>
 <p>Godot implements Objects as stupid, but dynamic containers of data content. Objects query data sources when posed questions. For example, to answer the question, "do you have a property called, 'position'?", it might ask its ref or the ref. One can find more information about what objects are and how they work in the <code>doc_what_are_godot_classes</code> article.</p>
 <p>The important detail here is the complexity of the Object's task. Every time it performs one of these multi-source queries, it runs through <em>several</em> iteration loops and HashMap lookups. What's more, the queries are linear-time operations dependent on the Object's inheritance hierarchy size. If the class the Object queries (its current class) doesn't find anything, the request defers to the next base class, all the way up until the original Object class. While these are each fast operations in isolation, the fact that it must make so many checks is what makes them slower than both of the alternatives for looking up data.</p>
-<blockquote>
-<p><strong>Note:</strong> When developers mention how slow the scripting API is, it is this chain of queries they refer to. Compared to compiled C++ code where the application knows exactly where to go to find anything, it is inevitable that scripting API operations will take much longer. They must locate the source of any relevant data before they can attempt to access it.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When developers mention how slow the scripting API is, it is this chain of queries they refer to. Compared to compiled C++ code where the application knows exactly where to go to find anything, it is inevitable that scripting API operations will take much longer. They must locate the source of any relevant data before they can attempt to access it.</p>
 <p>The reason GDScript is slow is because every operation it performs passes through this system.</p>
 <p>C# can process some content at higher speeds via more optimized bytecode. But, if the C# script calls into an engine class' content or if the script tries to access something external to it, it will go through this pipeline.</p>
 <p>NativeScript C++ goes even further and keeps everything internal by default. Calls into external structures will go through the scripting API. In NativeScript C++, registering methods to expose them to the scripting API is a manual task. It is at this point that external, non-C++ classes will use the API to locate them.</p>
-</blockquote>
+</div>
 <p>So, assuming one extends from Reference to create a data structure, like an Array or Dictionary, why choose an Object over the other two options?</p>
 <ol type="1">
 <li><strong>Control:</strong> With objects comes the ability to create more sophisticated structures. One can layer abstractions over the data to ensure the external API doesn't change in response to internal data structure changes. What's more, Objects can have signals, allowing for reactive behavior.</li>

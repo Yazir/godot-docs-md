@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scene organization — Godot 4.7 docs (MD)</title>
+<title>Scene organization — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -136,9 +136,12 @@
 <span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="co">// Child</span></span>
 <span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>get_node<span class="op">&lt;</span>Node<span class="op">&gt;(</span>target_path<span class="op">);</span> <span class="co">// Use parent-specified NodePath.</span></span></code></pre></div>
 <p>These options hide the points of access from the child node. This in turn keeps the child <strong>loosely coupled</strong> to its environment. You can reuse it in another context without any extra changes to its API.</p>
-<blockquote>
-<p><strong>Note:</strong> Although the examples above illustrate parent-child relationships, the same principles apply towards all object relations. Nodes which are siblings should only be aware of their own hierarchies while an ancestor mediates their communications and references.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Although the examples above illustrate parent-child relationships, the same principles apply towards all object relations. Nodes which are siblings should only be aware of their own hierarchies while an ancestor mediates their communications and references.</p>
+</div>
 <div class="sourceCode" id="cb16"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Parent</span></span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="va">$Left</span>.target <span class="op">=</span> <span class="va">$Right</span>.<span class="fu">get_node</span>(<span class="st">&quot;Receiver&quot;</span>)</span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -212,11 +215,14 @@
 <span id="cb18-36"><a href="#cb18-36" aria-hidden="true" tabindex="-1"></a>The same principles also apply to non<span class="op">-</span>Node objects that maintain dependencies</span>
 <span id="cb18-37"><a href="#cb18-37" aria-hidden="true" tabindex="-1"></a>on other objects<span class="op">.</span> Whichever object owns the other objects should manage</span>
 <span id="cb18-38"><a href="#cb18-38" aria-hidden="true" tabindex="-1"></a>the relationships between them<span class="op">.</span></span></code></pre></div>
-<blockquote>
-<p><strong>Warning:</strong> You should favor keeping data in-house (internal to a scene), though, as placing a dependency on an external context, even a loosely coupled one, still means that the node will expect something in its environment to be true. The project's design philosophies should prevent this from happening. If not, the code's inherent liabilities will force developers to use documentation to keep track of object relations on a microscopic scale; this is otherwise known as development hell. Writing code that relies on external documentation to use it safely is error-prone by default.</p>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>You should favor keeping data in-house (internal to a scene), though, as placing a dependency on an external context, even a loosely coupled one, still means that the node will expect something in its environment to be true. The project's design philosophies should prevent this from happening. If not, the code's inherent liabilities will force developers to use documentation to keep track of object relations on a microscopic scale; this is otherwise known as development hell. Writing code that relies on external documentation to use it safely is error-prone by default.</p>
 <p>To avoid creating and maintaining such documentation, you convert the dependent node ("child" above) into a tool script that implements <code>_get_configuration_warnings()</code>. Returning a non-empty PackedStringArray from it will make the Scene dock generate a warning icon with the string(s) as a tooltip by the node. This is the same icon that appears for nodes such as the ref node when it has no child ref nodes defined. The editor then self-documents the scene through the script code. No content duplication via documentation is necessary.</p>
 <p>A <a href="https://en.wikipedia.org/wiki/Graphical_user_interface">Graphical User Interface (GUI)</a> like this can better inform project users of critical information about a Node. Does it have external dependencies? Have those dependencies been satisfied? Other programmers, and especially designers and writers, will need clear instructions in the messages telling them what to do to configure it.</p>
-</blockquote>
+</div>
 <p>So, why does all this complex switcheroo work? Well, because scenes operate best when they operate alone. If unable to work alone, then working with others anonymously (with minimal hard dependencies, i.e. loose coupling) is the next best thing. Inevitably, changes may need to be made to a class, and if these changes cause it to interact with other scenes in unforeseen ways, then things will start to break down. The whole point of all this indirection is to avoid ending up in a situation where changing one class results in adversely affecting other classes dependent on it.</p>
 <p>Scripts and scenes, as extensions of engine classes, should abide by <em>all</em> OOP principles. Examples include...</p>
 <ul>
@@ -255,14 +261,20 @@
 <li>should exist in isolation</li>
 </ol>
 <p>... then you should create an ref.</p>
-<blockquote>
-<p><strong>Note:</strong> For smaller games, a simpler alternative with less control would be to have a "Game" singleton that simply calls the ref method to swap out the main scene's content. This structure more or less keeps the "World" as the main game node.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For smaller games, a simpler alternative with less control would be to have a "Game" singleton that simply calls the ref method to swap out the main scene's content. This structure more or less keeps the "World" as the main game node.</p>
 <p>Any GUI would also need to be either a singleton, a transitory part of the "World", or manually added as a direct child of the root. Otherwise, the GUI nodes would also delete themselves during scene transitions.</p>
-</blockquote>
+</div>
 <p>If you have systems that modify other systems' data, you should define those as their own scripts or scenes, rather than autoloads. For more information, see ref.</p>
 <p>Each subsystem within your game should have its own section within the SceneTree. You should use parent-child relationships only in cases where nodes are effectively elements of their parents. Does removing the parent reasonably mean that the children should also be removed? If not, then it should have its own place in the hierarchy as a sibling or some other relation.</p>
-<blockquote>
-<p><strong>Note:</strong> In some cases, you need these separated nodes to <em>also</em> position themselves relative to each other. You can use the ref / ref nodes for this purpose. They will allow a target node to conditionally inherit selected transform elements from the Remote* node. To assign the <code>target</code> ref, use one of the following:</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In some cases, you need these separated nodes to <em>also</em> position themselves relative to each other. You can use the ref / ref nodes for this purpose. They will allow a target node to conditionally inherit selected transform elements from the Remote* node. To assign the <code>target</code> ref, use one of the following:</p>
 <ol type="1">
 <li>A reliable third party, likely a parent node, to mediate the assignment.</li>
 <li>A group, to pull a reference to the desired node (assuming there will only ever be one of the targets).</li>
@@ -298,10 +310,13 @@
 <li>The <strong>declarative</strong> solution: place a ref in between them. Since it doesn't have a transform, they won't pass this information to its children.</li>
 <li>The <strong>imperative</strong> solution: Use the <code>top_level</code> property for the ref or ref node. This will make the node ignore its inherited transform.</li>
 </ol>
-</blockquote>
-<blockquote>
-<p><strong>Note:</strong> If building a networked game, keep in mind which nodes and gameplay systems are relevant to all players versus those just pertinent to the authoritative server. For example, users do not all need to have a copy of every players' "PlayerController" logic - they only need their own. Keeping them in a separate branch from the "world" can help simplify the management of game connections and the like.</p>
-</blockquote>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If building a networked game, keep in mind which nodes and gameplay systems are relevant to all players versus those just pertinent to the authoritative server. For example, users do not all need to have a copy of every player's "PlayerController" logic - they only need their own. Keeping them in a separate branch from the "world" can help simplify the management of game connections and the like.</p>
+</div>
 <p>The key to scene organization is to consider the SceneTree in relational terms rather than spatial terms. Are the nodes dependent on their parent's existence? If not, then they can thrive all by themselves somewhere else. If they are dependent, then it stands to reason that they should be children of that parent (and likely part of that parent's scene if they aren't already).</p>
 <p>Does this mean nodes themselves are components? Not at all. Godot's node trees form an aggregation relationship, not one of composition. But while you still have the flexibility to move nodes around, it is still best when such moves are unnecessary by default.</p>
 

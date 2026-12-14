@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>High-level multiplayer — Godot 4.7 docs (MD)</title>
+<title>High-level multiplayer — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -28,17 +28,26 @@
 </ul>
 <p>In general, TCP can be thought of as reliable, ordered, and slow; UDP as unreliable, unordered and fast. Because of the large difference in performance, it often makes sense to re-build the parts of TCP wanted for games (optional reliability and packet order), while avoiding the unwanted parts (congestion/traffic control features, Nagle's algorithm, etc). Due to this, most game engines come with such an implementation, and Godot is no exception.</p>
 <p>In summary, you can use the low-level networking API for maximum control and implement everything on top of bare network protocols or use the high-level API based on ref that does most of the heavy lifting behind the scenes in a generally optimized way.</p>
-<blockquote>
-<p><strong>Note:</strong> Most of Godot's supported platforms offer all or most of the mentioned high- and low-level networking features. As networking is always largely hardware and operating system dependent, however, some features may change or not be available on some target platforms. Most notably, the HTML5 platform currently offers WebSockets and WebRTC support but lacks some of the higher-level features, as well as raw access to low-level protocols like TCP and UDP.</p>
-</blockquote>
-<blockquote>
-<p><strong>Note:</strong> More about TCP/IP, UDP, and networking: <a href="https://gafferongames.com/post/udp_vs_tcp/">https://gafferongames.com/post/udp_vs_tcp/</a></p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Most of Godot's supported platforms offer all or most of the mentioned high- and low-level networking features. As networking is always largely hardware and operating system dependent, however, some features may change or not be available on some target platforms. Most notably, the HTML5 platform currently offers WebSockets and WebRTC support but lacks some of the higher-level features, as well as raw access to low-level protocols like TCP and UDP.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>More about TCP/IP, UDP, and networking: <a href="https://gafferongames.com/post/udp_vs_tcp/">https://gafferongames.com/post/udp_vs_tcp/</a></p>
 <p>Gaffer On Games has a lot of useful articles about networking in Games (<a href="https://gafferongames.com/categories/game-networking/">here</a>), including the comprehensive <a href="https://gafferongames.com/post/what_every_programmer_needs_to_know_about_game_networking/">introduction to networking models in games</a>.</p>
-</blockquote>
-<blockquote>
-<p><strong>Warning:</strong> Adding networking to your game comes with some responsibility. It can make your application vulnerable if done wrong and may lead to cheats or exploits. It may even allow an attacker to compromise the machines your application runs on and use your servers to send spam, attack others or steal your users' data if they play your game.</p>
+</div>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>Adding networking to your game comes with some responsibility. It can make your application vulnerable if done wrong and may lead to cheats or exploits. It may even allow an attacker to compromise the machines your application runs on and use your servers to send spam, attack others or steal your users' data if they play your game.</p>
 <p>This is always the case when networking is involved and has nothing to do with Godot. You can of course experiment, but when you release a networked application, always take care of any possible security concerns.</p>
-</blockquote>
+</div>
 <h2 id="mid-level-abstraction">Mid-level abstraction</h2>
 <p>Before going into how we would like to synchronize a game across the network, it can be helpful to understand how the base network API for synchronization works.</p>
 <p>Godot uses a mid-level object ref. This object is not meant to be created directly, but is designed so that several C++ implementations can provide it.</p>
@@ -46,7 +55,7 @@
 <p>This class interface can abstract most types of network layers, topologies and libraries. By default, Godot provides an implementation based on ENet (ref), one based on WebRTC (ref), and one based on WebSocket (ref), but this could be used to implement mobile APIs (for ad hoc WiFi, Bluetooth) or custom device/console-specific networking APIs.</p>
 <p>For most common cases, using this object directly is discouraged, as Godot provides even higher level networking facilities. This object is still made available in case a game has specific needs for a lower-level API.</p>
 <h2 id="hosting-considerations">Hosting considerations</h2>
-<p>When hosting a server, clients on your <code>LAN (Local Area Network)</code> can connect using the internal IP address which is usually of the form <code>192.168.*.*</code>. This internal IP address is <strong>not</strong> reachable by non-LAN/Internet clients.</p>
+<p>When hosting a server, clients on your <code>LAN (Local Area Network)</code> can connect using the internal IP address which is usually of the form <code>192.168.*.*</code>. This internal IP address is <strong>not</strong> reachable by clients outside the LAN, such as ones that need to connect via the Internet.</p>
 <p>On Windows, you can find your internal IP address by opening a command prompt and entering <code>ipconfig</code>. On macOS, open a Terminal and enter <code>ifconfig</code>. On Linux, open a terminal and enter <code>ip addr</code>.</p>
 <p>If you're hosting a server on your own machine and want non-LAN clients to connect to it, you'll probably have to <em>forward</em> the server port on your router. This is required to make your server reachable from the Internet since most residential connections use a <a href="https://en.wikipedia.org/wiki/Network_address_translation">NAT</a>. Godot's high-level multiplayer API only uses UDP, so you must forward the port in UDP, not just TCP.</p>
 <p>After forwarding a UDP port and making sure your server uses that port, you can use <a href="https://icanhazip.com/">this website</a> to find your public IP address. Then give this public IP address to any Internet clients that wish to connect to your server.</p>
@@ -83,15 +92,18 @@
 <p>To terminate networking:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>multiplayer.multiplayer_peer <span class="op">=</span> OfflineMultiplayerPeer.<span class="fu">new</span>()</span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>Multiplayer<span class="op">.</span><span class="fu">MultiplayerPeer</span> <span class="op">=</span> <span class="kw">null</span><span class="op">;</span></span></code></pre></div>
-<blockquote>
-<p><strong>Warning:</strong> When exporting to Android, make sure to enable the <code>INTERNET</code> permission in the Android export preset before exporting the project or using one-click deploy. Otherwise, network communication of any kind will be blocked by Android.</p>
-</blockquote>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>When exporting to Android, make sure to enable the <code>INTERNET</code> permission in the Android export preset before exporting the project or using one-click deploy. Otherwise, network communication of any kind will be blocked by Android.</p>
+</div>
 <h2 id="managing-connections">Managing connections</h2>
 <p>Every peer is assigned a unique ID. The server's ID is always 1, and clients are assigned a random positive integer.</p>
 <p>Responding to connections or disconnections is possible by connecting to <code>MultiplayerAPI</code>'s signals:</p>
 <ul>
-<li><code>peer_connected(id: int)</code> This signal is emitted with the newly connected peer's ID on each other peer, and on the new peer multiple times, once with each other peer's ID.</li>
-<li><code>peer_disconnected(id: int)</code> This signal is emitted on every remaining peer when one disconnects.</li>
+<li><code>peer_connected(id: int)</code> This signal is emitted on all existing peers with <code>id</code> corresponding to the ID of the newly connected peer. It is also emitted on the new peer once for each existing peer, each time with <code>id</code> corresponding to that peer's ID.</li>
+<li><code>peer_disconnected(id: int)</code> This signal is emitted on every remaining peer when one disconnects, with <code>id</code> corresponding to the ID of the disconnected peer.</li>
 </ul>
 <p>The rest are only emitted on clients:</p>
 <ul>
@@ -129,12 +141,15 @@
 <span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>RPCs will not serialize Objects or Callables.</p>
 <p>For a remote call to be successful, the sending and receiving node need to have the same <code>NodePath</code>, which means they must have the same name. When using <code>add_child()</code> for nodes which are expected to use RPCs, set the argument <code>force_readable_name</code> to <code>true</code>.</p>
-<blockquote>
-<p><strong>Warning:</strong> If a function is annotated with <code>@rpc</code> on the client script (resp. server script), then this function must also be declared on the server script (resp. client script). Both RPCs must have the same signature which is evaluated with a checksum of <strong>all RPCs</strong>. All RPCs in a script are checked at once, and all RPCs must be declared on both the client scripts and the server scripts, <strong>even functions that are currently not in use</strong>.</p>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>If a function is annotated with <code>@rpc</code> on the client script (resp. server script), then this function must also be declared on the server script (resp. client script). Both RPCs must have the same signature which is evaluated with a checksum of <strong>all RPCs</strong>. All RPCs in a script are checked at once, and all RPCs must be declared on both the client scripts and the server scripts, <strong>even functions that are currently not in use</strong>.</p>
 <p>The signature of the RPC includes the <code>@rpc()</code> declaration, the function, return type, <strong>and</strong> the NodePath. If an RPC resides in a script attached to <code>/root/Main/Node1</code>, then it must reside in precisely the same path and node on both the client script and the server script. Function arguments are not checked for matching between the server and client code (example: <code>func sendstuff():</code> and <code>func sendstuff(arg1, arg2):</code> <strong>will pass</strong> signature matching).</p>
 <p>If these conditions are not met (if all RPCs do not pass signature matching), the script may print an error or cause unwanted behavior. The error message may be unrelated to the RPC function you are currently building and testing.</p>
 <p>See further explanation and troubleshooting on <a href="https://github.com/godotengine/godot/issues/57869#issuecomment-1034215138">this post</a>.</p>
-</blockquote>
+</div>
 <p>The annotation can take a number of arguments, which have default values. <code>@rpc</code> is equivalent to:</p>
 <div class="sourceCode" id="cb13"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>@<span class="fu">rpc</span>(<span class="st">&quot;authority&quot;</span>, <span class="st">&quot;call_remote&quot;</span>, <span class="st">&quot;reliable&quot;</span>, <span class="dv">0</span>)</span></code></pre></div>
 <div class="sourceCode" id="cb14"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="op">[</span><span class="fu">Rpc</span><span class="op">(</span>MultiplayerApi<span class="op">.</span><span class="fu">RpcMode</span><span class="op">.</span><span class="fu">Authority</span><span class="op">,</span> CallLocal <span class="op">=</span> <span class="kw">false</span><span class="op">,</span> TransferMode <span class="op">=</span> MultiplayerPeer<span class="op">.</span><span class="fu">TransferModeEnum</span><span class="op">.</span><span class="fu">Reliable</span><span class="op">,</span> TransferChannel <span class="op">=</span> <span class="dv">0</span><span class="op">)]</span></span></code></pre></div>
@@ -181,9 +196,12 @@
 <span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> senderId <span class="op">=</span> Multiplayer<span class="op">.</span><span class="fu">GetRemoteSenderId</span><span class="op">();</span></span>
 <span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Process the input and affect game logic.</span></span>
 <span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<blockquote>
-<p><strong>Note:</strong> RPC methods must be defined on <code>class_Node</code>-derived classes. Attempting to use high-level RPC calls on methods defined only in non-Node classes (such as Resource) will result in runtime errors.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>RPC methods must be defined on <code>class_Node</code>-derived classes. Attempting to use high-level RPC calls on methods defined only in non-Node classes (such as Resource) will result in runtime errors.</p>
+</div>
 <h2 id="channels">Channels</h2>
 <p>Modern networking protocols support channels, which are separate connections within the connection. This allows for multiple streams of packets that do not interfere with each other.</p>
 <p>For example, game chat related messages and some of the core gameplay messages should all be sent reliably, but a gameplay message should not wait for a chat message to be acknowledged. This can be achieved by using different channels.</p>
@@ -481,14 +499,17 @@
 <span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <h2 id="exporting-for-dedicated-servers">Exporting for dedicated servers</h2>
 <p>Once you've made a multiplayer game, you may want to export it to run it on a dedicated server with no GPU available. See <code>doc_exporting_for_dedicated_servers</code> for more information.</p>
-<blockquote>
-<p><strong>Note:</strong> The code samples on this page aren't designed to run on a dedicated server. You'll have to modify them so the server isn't considered to be a player. You'll also have to modify the game starting mechanism so that the first player who joins can start the game.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The code samples on this page aren't designed to run on a dedicated server. You'll have to modify them so the server isn't considered to be a player. You'll also have to modify the game starting mechanism so that the first player who joins can start the game.</p>
+</div>
 <h2 id="authentication">Authentication</h2>
 <p>Before hosting your game online to a public audience, you may want to consider adding authentication and protecting your RPCs against unauthenticated access. You can use the ref's built-in authentication mechanism for this.</p>
 <p>On the server:</p>
 <div class="sourceCode" id="cb21"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># This goes after `multiplayer.multiplayer_peer = peer`.</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>multiplayer.auth_timout <span class="op">=</span> <span class="dv">3</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>multiplayer.auth_timeout <span class="op">=</span> <span class="dv">3</span></span>
 <span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>multiplayer.auth_callback <span class="op">=</span> <span class="kw">func</span>(peer_id: int, payload: PackedByteArray):</span>
 <span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> auth_data: Dictionary <span class="op">=</span> JSON.<span class="fu">parse_string</span>(payload.<span class="fu">get_string_from_utf8</span>())</span>
 <span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Your authentication logic (such as checking the supplied username/password against a database)</span></span>

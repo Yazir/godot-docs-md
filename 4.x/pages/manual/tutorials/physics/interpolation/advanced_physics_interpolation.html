@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Advanced physics interpolation — Godot 4.7 docs (MD)</title>
+<title>Advanced physics interpolation — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -23,33 +23,38 @@
 <p>Even with physics interpolation active, there may be some local situations where you would benefit from disabling automatic interpolation for a ref (or branch of the ref), and have the finer control of performing interpolation manually.</p>
 <p>This is possible using the ref property which is present in all Nodes. If you for example, turn off interpolation for a Node, the children will recursively also be affected (as they default to inheriting the parent setting). This means you can easily disable interpolation for an entire subscene.</p>
 <p>It is worth noting that, both in 2D and 3D, physics interpolation is performed on the <strong>local transform</strong> of each instance. During rendering, interpolated local transforms are passed down to children.</p>
-<p>This means that if a parent has <code>physics_interpolation_mode</code> set to <code>On</code>, but the child is set to <code>Off</code>, the child will still be interpolated if the parent is moving. <em>Only the child's local transform is uninterpolated.</em> Controlling the on / off behavior of nodes therefore requires some thought and planning.</p>
+<p>This means that if a parent has <code>physics_interpolation_mode</code> set to <code>On</code>, but the child is set to <code>Off</code>, the child's inherited transform will still be interpolated if the parent is moving. <em>Only the child's local transform is uninterpolated.</em> Controlling the on/off behavior of nodes therefore requires some thought and planning.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Prior to Godot 4.5, parent nodes did not propagate physics-interpolated transforms to children in the scene tree. This could result in "clunking" in the first child with <code>physics_interpolation_mode</code> <code>Off</code>. Because of this, early tutorials often recommended specifying non-interpolated cameras in global space (by e.g. setting ref). This behavior was fixed in Godot 4.5.</p>
+</div>
 <p>The most common situation where you may want to perform your own interpolation is Cameras.</p>
 <h3 id="cameras">Cameras</h3>
-<p>In many cases, a ref can use automatic interpolation just like any other node. However, for best results, especially at low physics tick rates, it is recommended that you take a manual approach to camera interpolation.</p>
+<p><code>class_Camera3D</code> can use automatic interpolation just like any other node. However, for best results, it is in many cases recommended that you take a manual approach to camera interpolation, especially at low physics tick rates.</p>
 <p>This is because viewers are very sensitive to camera movement. For instance, a Camera3D that realigns slightly every 1/10th of a second (at 10tps tick rate) will often be noticeable. You can get a much smoother result by moving the camera each frame in <code>_process</code>, and following an interpolated target manually.</p>
 <h3 id="manual-camera-interpolation">Manual camera interpolation</h3>
-<h4 id="ensure-the-camera-is-using-global-coordinate-space">Ensure the camera is using global coordinate space</h4>
-<p>The very first step when performing manual camera interpolation is to make sure the Camera3D transform is specified in <em>global space</em> rather than inheriting the transform of a moving parent. This is because feedback can occur between the movement of a parent node of a Camera3D and the movement of the camera Node itself, which can mess up the interpolation.</p>
-<p>There are two ways of doing this:</p>
-<ol type="1">
-<li>Move the Camera3D so it is independent on its own branch, rather than being a child of a moving object.</li>
-<li>Call ref and set this to <code>true</code>, which will make the Camera ignore the transform of its parent.</li>
-</ol>
 <h4 id="typical-example">Typical example</h4>
 <p>A typical example of a custom approach is to use the <code>look_at</code> function in the Camera3D every frame in <code>_process()</code> to look at a target node (such as the player).</p>
 <p>But there is a problem. If we use the traditional <code>get_global_transform()</code> on a Camera3D "target" node, this transform will only focus the Camera3D on the target <em>at the current physics tick</em>. This is <em>not</em> what we want, as the camera will jump about on each physics tick as the target moves. Even though the camera may be updated each frame, this does not help give smooth motion if the <em>target</em> is only changing each physics tick.</p>
 <h4 id="get_global_transform_interpolated">get_global_transform_interpolated()</h4>
 <p>What we really want to focus the camera on, is not the position of the target on the physics tick, but the <em>interpolated</em> position, i.e. the position at which the target will be rendered.</p>
 <p>We can do this using the ref function. This acts exactly like getting ref but it gives you the <em>interpolated</em> transform (during a <code>_process()</code> call).</p>
-<blockquote>
-<p><strong>Important:</strong> <code>get_global_transform_interpolated()</code> should only be used once or twice for special cases such as cameras. It should <strong>not</strong> be used all over the place in your code (both for performance reasons, and to give correct gameplay).</p>
-</blockquote>
-<blockquote>
-<p><strong>Note:</strong> Aside from exceptions like the camera, in most cases, your game logic should be in <code>_physics_process()</code>. In game logic you should be calling <code>get_global_transform()</code> or <code>get_transform()</code>, which will give the current physics transform (in global or local space respectively), which is usually what you will want for gameplay code.</p>
-</blockquote>
+<div class="important">
+<div class="title">
+<p>Important</p>
+</div>
+<p><code>get_global_transform_interpolated()</code> should only be used once or twice for special cases such as cameras. It should <strong>not</strong> be used all over the place in your code (both for performance reasons, and to give correct gameplay).</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Aside from exceptions like the camera, in most cases, your game logic should be in <code>_physics_process()</code>. In game logic you should be calling <code>get_global_transform()</code> or <code>get_transform()</code>, which will give the current physics transform (in global or local space respectively), which is usually what you will want for gameplay code.</p>
+</div>
 <h4 id="example-manual-camera-script">Example manual camera script</h4>
-<p>Here is an example of a simple fixed camera which follows an interpolated target:</p>
+<p>Here is a basic example of a camera which follows an interpolated target:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extends</span> Camera3D</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Node that the camera will follow</span></span>
@@ -63,8 +68,8 @@
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Find the target node</span></span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">_target</span> <span class="op">=</span> <span class="fu">get_node</span>(<span class="st">&quot;../Player&quot;</span>)</span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Turn off automatic physics interpolation for the Camera3D,</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># we will be doing this manually</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Turn off automatic physics interpolation for the Camera3D, manually.</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># This can alternatively be done in the Inspector.</span></span>
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">set_physics_interpolation_mode</span>(Node.PHYSICS_INTERPOLATION_MODE_OFF)</span>
 <span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_process</span>(delta: float) <span class="op">-&gt;</span> void:</span>
@@ -74,19 +79,25 @@
 <span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Provide some delayed smoothed lerping towards the target position</span></span>
 <span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    <span class="co">_target_pos</span> <span class="op">=</span> <span class="bu">lerp</span>(<span class="co">_target_pos</span>, tr.origin, <span class="bu">min</span>(delta, <span class="fl">1.0</span>))</span>
 <span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Fixed camera position, but it will follow the target</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Our interpolated target, and a vector pointing up.</span></span>
 <span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    <span class="fu">look_at</span>(<span class="co">_target_pos</span>, <span class="fu">Vector3</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">0</span>))</span></code></pre></div>
 <h4 id="mouse-look">Mouse look</h4>
 <p>Mouse look is a very common way of controlling cameras. But there is a problem. Unlike keyboard input which can be sampled periodically on the physics tick, mouse move events can come in continuously. The camera will be expected to react and follow these mouse movements on the next frame, rather than waiting until the next physics tick.</p>
 <p>In this situation, it can be better to disable physics interpolation for the camera node (using ref) and directly apply the mouse input to the camera rotation, rather than apply it in <code>_physics_process</code>.</p>
-<p>Sometimes, especially with cameras, you will want to use a combination of interpolation and non-interpolation:</p>
+<p>Often, especially with cameras and camera rigs, you will want to use a combination of interpolation and non-interpolation, as in these examples:</p>
 <ul>
-<li>A first person camera may position the camera at a player location (perhaps using ref), but control the Camera rotation from mouse look <em>without</em> interpolation.</li>
-<li>A third person camera may similarly determine the look at (target location) of the camera using ref, but position the camera using mouse look <em>without</em> interpolation.</li>
+<li>First person camera: inherit the physics-interpolated position of a parent physics body, but perform rotation <em>without</em> interpolation, using a mouse.</li>
+<li>Third person camera: determine the target position (where is it looking at) by calling ref, but move the camera with the mouse and <em>without</em> interpolation.</li>
 </ul>
+<p>Usually you can do this with a subscene arranged something like this: <em>(where ``physics_interpolation_mode`` is specified in square brackets)</em></p>
+<pre class="text"><code>PhysicsBody3D [&quot;On&quot;] (or inheriting &quot;On&quot;)
+└── Node3D [&quot;Off&quot;] acting as a &quot;rig&quot; used to control yaw
+    ├── MeshInstance3D [&quot;Inherit&quot;] for visuals
+    └── Camera3D [&quot;Inherit&quot;] used to control pitch</code></pre>
+<p>With this setup, all children of the "rig" node will therefore inherit the smoothed position from the parent <code>PhysicsBody3D</code>, but can react immediately to mouse movement because local transforms will be uninterpolated.</p>
 <p>There are many permutations and variations of camera types, but it should be clear that in many cases, disabling automatic physics interpolation and handling this yourself can give a better result.</p>
 <h3 id="disabling-interpolation-on-other-nodes">Disabling interpolation on other nodes</h3>
-<p>Although cameras are the most common example, there are a number of cases when you may wish other nodes to control their own interpolation, or be non-interpolated. Consider for example, a player in a top view game whose rotation is controlled by mouse look. Disabling physics rotation allows the player rotation to match the mouse in real-time.</p>
+<p>Although cameras are the most common example, there are a number of cases when you may wish other nodes to control their own interpolation, or be non-interpolated. Consider for example, a player in a top view game whose rotation is controlled by mouse look. Disabling physics interpolation allows the player rotation to match the mouse in real time. This would correspond to the "rig" in the earlier example, but without a camera as a child.</p>
 <h3 id="multimeshes">MultiMeshes</h3>
 <p>Although most visual Nodes follow the single Node single visual instance paradigm, MultiMeshes can control several instances from the same Node. Therefore, they have some extra functions for controlling interpolation functionality on a <em>per-instance</em> basis. You should explore these functions if you are using interpolated MultiMeshes.</p>
 <ul>

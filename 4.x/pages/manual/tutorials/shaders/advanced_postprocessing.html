@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Advanced post-processing — Godot 4.7 docs (MD)</title>
+<title>Advanced post-processing — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -36,9 +36,12 @@
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="fu">vertex</span><span class="op">()</span> <span class="op">{</span></span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  POSITION <span class="op">=</span> <span class="dt">vec4</span><span class="op">(</span>VERTEX<span class="op">.</span><span class="fu">xy</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">);</span></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<blockquote>
-<p><strong>Note:</strong> In versions of Godot earlier than 4.3, this code recommended using <code>POSITION = vec4(VERTEX, 1.0);</code> which implicitly assumed the clip-space near plane was at <code>0.0</code>. That code is now incorrect and will not work in versions 4.3+ as we use a "reversed-z" depth buffer now where the near plane is at <code>1.0</code>.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In versions of Godot earlier than 4.3, this code recommended using <code>POSITION = vec4(VERTEX, 1.0);</code> which implicitly assumed the clip-space near plane was at <code>0.0</code>. That code is now incorrect and will not work in versions 4.3+ as we use a "reversed-z" depth buffer now where the near plane is at <code>1.0</code>.</p>
+</div>
 <p>Even with this vertex shader, the quad keeps disappearing. This is due to frustum culling, which is done on the CPU. Frustum culling uses the camera matrix and the AABBs of Meshes to determine if the Mesh will be visible <em>before</em> passing it to the GPU. The CPU has no knowledge of what we are doing with the vertices, so it assumes the coordinates specified refer to world positions, not clip space positions, which results in Godot culling the quad when we turn away from the center of the scene. In order to keep the quad from being culled, there are a few options:</p>
 <ol type="1">
 <li>Add the QuadMesh as a child to the camera, so the camera is always pointed at it</li>
@@ -50,17 +53,23 @@
 <div class="sourceCode" id="cb2"><pre class="sourceCode glsl"><code class="sourceCode glsl"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">uniform</span> <span class="dt">sampler2D</span> depth_texture <span class="op">:</span> hint_depth_texture<span class="op">;</span></span></code></pre></div>
 <p>Once defined, the depth texture can be read with the <code>texture()</code> function.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode glsl"><code class="sourceCode glsl"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> depth <span class="op">=</span> <span class="bu">texture</span><span class="op">(</span>depth_texture<span class="op">,</span> SCREEN_UV<span class="op">).</span><span class="fu">x</span><span class="op">;</span></span></code></pre></div>
-<blockquote>
-<p><strong>Note:</strong> Similar to accessing the screen texture, accessing the depth texture is only possible when reading from the current viewport. The depth texture cannot be accessed from another viewport to which you have rendered.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Similar to accessing the screen texture, accessing the depth texture is only possible when reading from the current viewport. The depth texture cannot be accessed from another viewport to which you have rendered.</p>
+</div>
 <p>The values returned by <code>depth_texture</code> are between <code>1.0</code> and <code>0.0</code> (corresponding to the near and far plane, respectively, because of using a "reverse-z" depth buffer) and are nonlinear. When displaying depth directly from the <code>depth_texture</code>, everything will look almost black unless it is very close due to that nonlinearity. In order to make the depth value align with world or model coordinates, we need to linearize the value. When we apply the projection matrix to the vertex position, the z value is made nonlinear, so to linearize it, we multiply it by the inverse of the projection matrix, which in Godot, is accessible with the variable <code>INV_PROJECTION_MATRIX</code>.</p>
 <p>Firstly, take the screen space coordinates and transform them into normalized device coordinates (NDC). NDC run <code>-1.0</code> to <code>1.0</code> in <code>x</code> and <code>y</code> directions and from <code>0.0</code> to <code>1.0</code> in the <code>z</code> direction when using the Vulkan backend. Reconstruct the NDC using <code>SCREEN_UV</code> for the <code>x</code> and <code>y</code> axis, and the depth value for <code>z</code>.</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode glsl"><code class="sourceCode glsl"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="fu">fragment</span><span class="op">()</span> <span class="op">{</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> depth <span class="op">=</span> <span class="bu">texture</span><span class="op">(</span>depth_texture<span class="op">,</span> SCREEN_UV<span class="op">).</span><span class="fu">x</span><span class="op">;</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">vec3</span> ndc <span class="op">=</span> <span class="dt">vec3</span><span class="op">(</span>SCREEN_UV <span class="op">*</span> <span class="fl">2.0</span> <span class="op">-</span> <span class="fl">1.0</span><span class="op">,</span> depth<span class="op">);</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<blockquote>
-<p><strong>Note:</strong> This tutorial assumes the use of the Forward+ or Mobile renderers, which both use Vulkan NDCs with a Z-range of <code>[0.0, 1.0]</code>. In contrast, the Compatibility renderer uses OpenGL NDCs with a Z-range of <code>[-1.0, 1.0]</code>. For the Compatibility renderer, replace the NDC calculation with this instead:</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This tutorial assumes the use of the Forward+ or Mobile renderers, which both use Vulkan NDCs with a Z-range of <code>[0.0, 1.0]</code>. In contrast, the Compatibility renderer uses OpenGL NDCs with a Z-range of <code>[-1.0, 1.0]</code>. For the Compatibility renderer, replace the NDC calculation with this instead:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode glsl"><code class="sourceCode glsl"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vec3</span> ndc <span class="op">=</span> <span class="dt">vec3</span><span class="op">(</span>SCREEN_UV<span class="op">,</span> depth<span class="op">)</span> <span class="op">*</span> <span class="fl">2.0</span> <span class="op">-</span> <span class="fl">1.0</span><span class="op">;</span></span></code></pre></div>
 <p>You can also use the <code>CURRENT_RENDERER</code> and <code>RENDERER_COMPATIBILITY</code> built-in defines for a shader that will work in all renderers:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode glsl"><code class="sourceCode glsl"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#if CURRENT_RENDERER == RENDERER_COMPATIBILITY</span></span>
@@ -68,7 +77,7 @@
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#else</span></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="dt">vec3</span> ndc <span class="op">=</span> <span class="dt">vec3</span><span class="op">(</span>SCREEN_UV <span class="op">*</span> <span class="fl">2.0</span> <span class="op">-</span> <span class="fl">1.0</span><span class="op">,</span> depth<span class="op">);</span></span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span></code></pre></div>
-</blockquote>
+</div>
 <p>Convert NDC to view space by multiplying the NDC by <code>INV_PROJECTION_MATRIX</code>. Recall that view space gives positions relative to the camera, so the <code>z</code> value will give us the distance to the point.</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode glsl"><code class="sourceCode glsl"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="fu">fragment</span><span class="op">()</span> <span class="op">{</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="op">...</span></span>
@@ -132,9 +141,12 @@ func _ready():
 
   # Create mesh from mesh_array:
   mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh_array)</code></pre>
-<blockquote>
-<p><strong>Note:</strong> The triangle is specified in normalized device coordinates. Recall, NDC run from <code>-1.0</code> to <code>1.0</code> in both the <code>x</code> and <code>y</code> directions. This makes the screen <code>2</code> units wide and <code>2</code> units tall. In order to cover the entire screen with a single triangle, use a triangle that is <code>4</code> units wide and <code>4</code> units tall, double its height and width.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The triangle is specified in normalized device coordinates. Recall, NDC run from <code>-1.0</code> to <code>1.0</code> in both the <code>x</code> and <code>y</code> directions. This makes the screen <code>2</code> units wide and <code>2</code> units tall. In order to cover the entire screen with a single triangle, use a triangle that is <code>4</code> units wide and <code>4</code> units tall, double its height and width.</p>
+</div>
 <p>Assign the same vertex shader from above and everything should look exactly the same.</p>
 <p>The one drawback to using an ArrayMesh over using a QuadMesh is that the ArrayMesh is not visible in the editor because the triangle is not constructed until the scene is run. To get around that, construct a single triangle Mesh in a modeling program and use that in the MeshInstance3D instead.</p>
 

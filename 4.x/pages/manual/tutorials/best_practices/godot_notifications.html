@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Godot notifications — Godot 4.7 docs (MD)</title>
+<title>Godot notifications — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -39,12 +39,15 @@
 <li>ref: a callback that triggers anytime you remove a child node from another node.</li>
 </ul>
 <p>The universal <code>_notification()</code> method provides access to all these custom notifications.</p>
-<blockquote>
-<p><strong>Note:</strong> Methods in the documentation labeled as "virtual" are also intended to be overridden by scripts.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Methods in the documentation labeled as "virtual" are also intended to be overridden by scripts.</p>
 <p>A classic example is the ref method in Object. While it has no <code>NOTIFICATION_*</code> equivalent, the engine still calls the method. Most languages (except C#) rely on it as a constructor.</p>
-</blockquote>
+</div>
 <p>So, when should you use each of these notifications or virtual functions?</p>
-<h2 id="_process-vs-_physics_process-vs-_input">_process vs. _physics_process vs. *_input</h2>
+<h2 id="process-vs-physics_process-vs-_input">process vs. physics_process vs. *_input</h2>
 <p>Use <code>_process()</code> when you need a framerate-dependent delta time between frames. If code that updates object data needs to update as often as possible, this is the right place. Recurring logic checks and data caching often execute here, but it comes down to how often the evaluations need to update. If they don't need to execute every frame, then implementing a Timer-timeout loop is another option.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Allows for recurring operations that don&#39;t trigger script logic</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># every frame (or even every fixed frame).</span></span>
@@ -155,11 +158,14 @@
 <span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
 <span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
 <span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
-<h2 id="_init-vs-initialization-vs-export">_init vs. initialization vs. export</h2>
+<h2 id="init-vs-initialization-vs-export">init vs. initialization vs. export</h2>
 <p>If the script initializes its own node subtree, without a scene, that code should execute in <code>_init()</code>. Other property or SceneTree-independent initializations should also run here.</p>
-<blockquote>
-<p><strong>Note:</strong> The C# equivalent to GDScript's <code>_init()</code> method is the constructor.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The C# equivalent to GDScript's <code>_init()</code> method is the constructor.</p>
+</div>
 <p><code>_init()</code> triggers before <code>_enter_tree()</code> or <code>_ready()</code>, but after a script creates and initializes its properties. When instantiating a scene, property values will set up according to the following sequence:</p>
 <ol type="1">
 <li><strong>Initial value assignment:</strong> the property is assigned its initialization value, or its default value if one is not specified. If a setter exists, it is not used.</li>
@@ -226,7 +232,7 @@
 <span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>    <span class="co">// the setter, changing test&#39;s value from &quot;two!&quot; to &quot;three!&quot;.</span></span>
 <span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
 <p>As a result, instantiating a script versus a scene may affect both the initialization <em>and</em> the number of times the engine calls the setter.</p>
-<h2 id="_ready-vs-_enter_tree-vs-notification_parented">_ready vs. _enter_tree vs. NOTIFICATION_PARENTED</h2>
+<h2 id="ready-vs-enter_tree-vs-notification_parented">ready vs. enter_tree vs. NOTIFICATION_PARENTED</h2>
 <p>When instantiating a scene connected to the first executed scene, Godot will instantiate nodes down the tree (making <code>_init()</code> calls) and build the tree going downwards from the root. This causes <code>_enter_tree()</code> calls to cascade down the tree. Once the tree is complete, leaf nodes call <code>_ready</code>. A node will call this method once all child nodes have finished calling theirs. This then causes a reverse cascade going up back to the tree's root.</p>
 <p>When instantiating a script or a standalone scene, nodes are not added to the SceneTree upon creation, so no <code>_enter_tree()</code> callbacks trigger. Instead, only the <code>_init()</code> call occurs. When the scene is added to the SceneTree, the <code>_enter_tree()</code> and <code>_ready()</code> calls occur.</p>
 <p>If you need to trigger behavior that occurs as nodes parent to another, regardless of whether it occurs as part of the main/active scene or not, you can use the ref notification. For example, here is a snippet that connects a node's method to a custom signal on the parent node without failing. Useful on data-centric nodes potentially created at runtime.</p>

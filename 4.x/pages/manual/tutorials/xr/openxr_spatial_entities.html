@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenXR spatial entities — Godot 4.7 docs (MD)</title>
+<title>OpenXR spatial entities — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -69,15 +69,18 @@
 </tbody>
 </table>
 <p>Spatial entity settings</p>
-<blockquote>
-<p><strong>Note:</strong> Note that various XR devices also require permission flags to be set. These will need to be enabled in the export preset settings.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Note that various XR devices also require permission flags to be set. These will need to be enabled in the export preset settings.</p>
+</div>
 <p>Enabling the different capabilities activates the related OpenXR APIs, but additional logic is needed to interact with this data. For each core system we have built-in logic that can be enabled that will do this for you.</p>
 <p>We'll discuss the spatial entities system under the assumption that the built-in logic is enabled first. We will then take a look at the underlying APIs and how you can implement this yourself, however it should be noted that this is often overkill and that the underlying APIs are mostly exposed to allow GDExtension plugins to implement additional capabilities.</p>
 <h2 id="creating-our-spatial-manager">Creating our spatial manager</h2>
 <p>When spatial entities are detected or created an ref object is instantiated and registered with the ref.</p>
 <p>Each type of spatial entity will implement its own subclass and we can thus react differently to each type of entity.</p>
-<p>Generally speaking we will instance different subscenes for each type of entity. As the tracker objects can be used with ref nodes, these subscenes should have such a node as their root node.</p>
+<p>Generally speaking we will instantiate different subscenes for each type of entity. As the tracker objects can be used with ref nodes, these subscenes should have such a node as their root node.</p>
 <p>All entity trackers will expose their location through the <code>default</code> pose.</p>
 <p>We can automate creating these subscenes and adding them to our scene tree by creating a manager object. As all locations are local to the ref node, we should create our manager as a child node of our origin node.</p>
 <p>Below is the basis of the script that implements our manager logic:</p>
@@ -196,7 +199,7 @@
 <span id="cb1-113"><a href="#cb1-113" aria-hidden="true" tabindex="-1"></a><span class="co"># A tracked managed by XRServer was changed.</span></span>
 <span id="cb1-114"><a href="#cb1-114" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_tracker_updated</span>(<span class="co">_tracker_name</span>: StringName, <span class="co">_type</span>: int):</span>
 <span id="cb1-115"><a href="#cb1-115" aria-hidden="true" tabindex="-1"></a>    <span class="co"># For now we ignore this, there aren&#39;t any changes here we need to react</span></span>
-<span id="cb1-116"><a href="#cb1-116" aria-hidden="true" tabindex="-1"></a>    <span class="co"># to and the instanced scene can react to this itself if needed.</span></span>
+<span id="cb1-116"><a href="#cb1-116" aria-hidden="true" tabindex="-1"></a>    <span class="co"># to and the instantiated scene can react to this itself if needed.</span></span>
 <span id="cb1-117"><a href="#cb1-117" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span>
 <span id="cb1-118"><a href="#cb1-118" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-119"><a href="#cb1-119" aria-hidden="true" tabindex="-1"></a></span>
@@ -224,9 +227,12 @@
 <p>When a spatial anchor has been made persistent, a Universally Unique Identifier (or UUID) is assigned to the anchor. You will need to store this with whatever information you need to reconstruct the scene. In our example code below we'll simply call <code>set_scene_path</code> and <code>get_scene_path</code>, but you will need to supply your own implementations for these functions.</p>
 <p>In order to create a persistent anchor you need to follow a specific flow: - Create the spatial anchor - Wait until the tracking status changes to <code>ENTITY_TRACKING_STATE_TRACKING</code> - Make the anchor persistent - Obtain the UUID and save it</p>
 <p>When an existing persistent anchor is found a new tracker is added that has the UUID already set. It is this difference in workflow that allows us to correctly react to new and existing persistent anchors.</p>
-<blockquote>
-<p><strong>Note:</strong> If you unpersist an anchor, the UUID is destroyed but the anchor is not removed automatically. You will need to react to the completion of unpersisting an anchor and then clean it up. Also you will get an error if you try to destroy an anchor that is still persistent.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you unpersist an anchor, the UUID is destroyed but the anchor is not removed automatically. You will need to react to the completion of unpersisting an anchor and then clean it up. Also you will get an error if you try to destroy an anchor that is still persistent.</p>
+</div>
 <p>To complete our anchor system we start by creating a scene that we'll set as the scene to instantiate for anchors on our spatial manager node.</p>
 <p>This scene should have an ref node as the root but nothing else. We will add a script to it that will load a subscene that contains the actual visual aspect of our anchor so we can create different anchors in our scene. We'll assume the intention is to make these anchors persistent and save the path to this subscene as metadata for our UUID.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class_name</span> OpenXRSpatialAnchor3D</span>
@@ -381,14 +387,20 @@
 <span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> node</span>
 <span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">null</span></span></code></pre></div>
-<blockquote>
-<p><strong>Note:</strong> There seems to be a bit of magic going on in the code above. Whenever a spatial anchor is created or removed on our anchor capability, the related tracker object is created or destroyed. This results in the spatial manager adding or removing the child scene for this anchor. Hence we can rely on this here.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>There seems to be a bit of magic going on in the code above. Whenever a spatial anchor is created or removed on our anchor capability, the related tracker object is created or destroyed. This results in the spatial manager adding or removing the child scene for this anchor. Hence we can rely on this here.</p>
+</div>
 <h2 id="plane-tracking">Plane tracking</h2>
 <p>Plane tracking allows us to detect surfaces such as walls, floors, ceilings, and tables in the player's vicinity. This data could come from a room capture performed by the user at any time in the past, or detected live by optical sensors. The plane tracking extension doesn't make a distinction here.</p>
-<blockquote>
-<p><strong>Note:</strong> Some XR runtimes do require vendor extensions to enable and/or configure this process but the data will be exposed through this extension.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Some XR runtimes do require vendor extensions to enable and/or configure this process but the data will be exposed through this extension.</p>
+</div>
 <p>The code we wrote up above for the spatial manager will already detect our new planes. We do need to set up a new scene and assign that scene to the spatial manager.</p>
 <p>The root node for this scene must be an ref node. We'll add a ref node as a child and add a ref and ref node as children of the static body.</p>
 <p>The static body and collision shape will allow us to make the plane interactable.</p>
@@ -467,12 +479,15 @@
 <p>For most purposes the core system, along with any vendor extensions, should be what most users would use as provided.</p>
 <p>For those who are implementing vendor extensions, or those for whom the built-in logic doesn't suffice, backend access is provided through a set of singleton objects.</p>
 <p>These objects can also be used to query what capabilities are supported by the headset in use. We've already added code that checks for these in our spatial manager and spatial anchor code in the sections above.</p>
-<blockquote>
-<p><strong>Note:</strong> The spatial entities system will encapsulate many OpenXR entities in resources that are returned as RIDs.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The spatial entities system will encapsulate many OpenXR entities in resources that are returned as RIDs.</p>
+</div>
 <h3 id="spatial-entity-core">Spatial entity core</h3>
 <p>The core spatial entity functionality is exposed through the ref singleton.</p>
-<p>Specific logic is exposed through capabilities that introduce specialised component types, and give access to specific types of entities, however they all use the same mechanisms for accessing the entity data managed by the spatial entity system.</p>
+<p>Specific logic is exposed through capabilities that introduce specialized component types, and give access to specific types of entities, however they all use the same mechanisms for accessing the entity data managed by the spatial entity system.</p>
 <p>We'll start by having a look at the individual components that make up the core system.</p>
 <h4 id="spatial-contexts">Spatial contexts</h4>
 <p>A spatial context is the main object through which we query the spatial entities system. Spatial contexts allow us to configure how we interact with one or more capabilities.</p>
@@ -503,7 +518,7 @@
 <span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    await future_result.completed</span>
 <span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Obtain our result.</span></span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    spatial_context <span class="op">=</span> future_result.<span class="fu">get_spatial_context</span>()</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    spatial_context <span class="op">=</span> future_result.<span class="fu">get_result_value</span>()</span>
 <span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> spatial_context:</span>
 <span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Connect to our discovery signal.</span></span>
 <span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>        OpenXRSpatialEntityExtension.spatial_discovery_recommended.<span class="bu">connect</span>(<span class="co">_on_perform_discovery</span>)</span>
@@ -557,7 +572,7 @@
 <span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># If we currently have an ongoing discovery result, cancel it.</span></span>
 <span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> discovery_result:</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        discovery_result.<span class="fu">cancel_discovery</span>()</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        discovery_result.<span class="fu">cancel_future</span>()</span>
 <span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Perform our discovery.</span></span>
 <span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    discovery_result <span class="op">=</span> OpenXRSpatialEntityExtension.<span class="fu">discover_spatial_entities</span>(spatial_context, [ \</span>
@@ -576,10 +591,12 @@
 <span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>        <span class="co"># And clean up our snapshot.</span></span>
 <span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>        OpenXRSpatialEntityExtension.<span class="fu">free_spatial_snapshot</span>(snapshot)</span>
 <span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_process_snapshot</span>(p_snapshot):</span>
-<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>    <span class="co"># See further down.</span></span>
-<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span></code></pre></div>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>    <span class="co"># clean up our discovery result.</span></span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>    discovery_result <span class="op">=</span> <span class="va">null</span></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_process_snapshot</span>(p_snapshot):</span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>    <span class="co"># See further down.</span></span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span></code></pre></div>
 <p>Note that when calling <code>discover_spatial_entities</code> we specify a list of components. The discovery query will find any entity that is managed by the spatial context and has at least one of the specified components.</p>
 <h4 id="update-snapshots">Update snapshots</h4>
 <p>Performing an update snapshot allows us to get updated information about entities we already found previously with our discovery snapshot. This function is synchronous, and is mainly meant to obtain status and positioning data and can be run every frame.</p>
@@ -629,7 +646,7 @@
 <span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> alignment_list : OpenXRSpatialComponentPlaneAlignmentList <span class="op">=</span> OpenXRSpatialComponentPlaneAlignmentList.<span class="fu">new</span>()</span>
 <span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> OpenXRSpatialEntityExtension.<span class="fu">query_snapshot</span>(p_snapshot, [ query_result_data, bounded2d_list, alignment_list]):</span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> query_result_data.<span class="fu">get_entity_id_size</span>():</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> query_result_data.<span class="fu">get_get_capacity</span>():</span>
 <span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_id <span class="op">=</span> query_result_data.<span class="fu">get_entity_id</span>(i)</span>
 <span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_state <span class="op">=</span> query_result_data.<span class="fu">get_entity_state</span>(i)</span>
 <span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a></span>
@@ -674,10 +691,13 @@
 <span id="cb10-58"><a href="#cb10-58" aria-hidden="true" tabindex="-1"></a>                <span class="co"># We don&#39;t register our tracker until after we&#39;ve set our initial data.</span></span>
 <span id="cb10-59"><a href="#cb10-59" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> register_with_xr_server:</span>
 <span id="cb10-60"><a href="#cb10-60" aria-hidden="true" tabindex="-1"></a>                    XRServer.<span class="fu">add_tracker</span>(entity_tracker)</span></code></pre></div>
-<blockquote>
-<p><strong>Note:</strong> In the above example we're relying on <code>ENTITY_TRACKING_STATE_STOPPED</code> to clean up spatial entities that are no longer being tracked. This is only available with update snapshots.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In the above example we're relying on <code>ENTITY_TRACKING_STATE_STOPPED</code> to clean up spatial entities that are no longer being tracked. This is only available with update snapshots.</p>
 <p>For capabilities that only rely on discovery snapshots you may wish to do a cleanup based on entities that are no longer part of the snapshot instead of relying on the state change.</p>
-</blockquote>
+</div>
 <h4 id="spatial-entities">Spatial entities</h4>
 <p>With the above information we now know how to query our spatial entities and get information about them, but there is a little more we need to look at when it comes to the entities themselves.</p>
 <p>In theory we're getting all our data from our snapshots, however OpenXR has an extra API where we create a spatial entity object from our entity ID. While this object exists the XR runtime knows that we are using this entity and that the entity is not cleaned up early. This is a prerequisite for performing an update query on this entity.</p>
@@ -691,9 +711,12 @@
 <p>The spatial anchor capability breaks the mold a little from what we've shown above.</p>
 <p>The spatial anchor system allows us to identify, track, persist, and share a physical location. What makes this different is that we're creating and destroying the anchor and are thus managing its lifecycle.</p>
 <p>We thus only use the discovery system to discover anchors created and persisted in previous sessions, or anchors shared with us.</p>
-<blockquote>
-<p><strong>Note:</strong> Sharing of anchors is currently not supported in the spatial entities specification.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Sharing of anchors is currently not supported in the spatial entities specification.</p>
+</div>
 <p>As we showed in our example before we always start with creating a spatial context but now using the ref configuration object. We'll show an example of this code after we discuss persistence scopes. First we'll look at managing local anchors.</p>
 <p>There is no difference in creating spatial anchors from what we've discussed around the built-in logic. The only important thing is to pass your own spatial context as a parameter to <code>OpenXRSpatialAnchorCapability.create_new_anchor</code>.</p>
 <p>Making an anchor persistent requires you to wait until the anchor is tracking, this means that you must perform update queries for any anchor you create so you can process state changes.</p>
@@ -712,7 +735,7 @@
 </tr>
 <tr>
 <td>PERSISTENCE_SCOPE_LOCAL_ANCHORS</td>
-<td>Persistence operations and data access is limited to spatial anchors, on the same device, for the same user and app (using persist_anchor and unpersist_anchor functions)</td>
+<td>Persistence operations and data access is limited to spatial anchors, on the same device, for the same user and app (using ref and ref functions)</td>
 </tr>
 </tbody>
 </table>
@@ -825,7 +848,7 @@
 <span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>    await future_result.completed</span>
 <span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Obtain our result.</span></span>
-<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>    spatial_context <span class="op">=</span> future_result.<span class="fu">get_spatial_context</span>()</span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>    spatial_context <span class="op">=</span> future_result.<span class="fu">get_result_value</span>()</span>
 <span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> spatial_context:</span>
 <span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Connect to our discovery signal.</span></span>
 <span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>        OpenXRSpatialEntityExtension.spatial_discovery_recommended.<span class="bu">connect</span>(<span class="co">_on_perform_discovery</span>)</span>
@@ -873,7 +896,7 @@
 <span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># If we currently have an ongoing discovery result, cancel it.</span></span>
 <span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> discovery_result:</span>
-<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>        discovery_result.<span class="fu">cancel_discovery</span>()</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>        discovery_result.<span class="fu">cancel_future</span>()</span>
 <span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Perform our discovery.</span></span>
 <span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>    discovery_result <span class="op">=</span> OpenXRSpatialEntityExtension.<span class="fu">discover_spatial_entities</span>(spatial_context, [ \</span>
@@ -892,32 +915,35 @@
 <span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a>        <span class="co"># And clean up our snapshot.</span></span>
 <span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a>        OpenXRSpatialEntityExtension.<span class="fu">free_spatial_snapshot</span>(snapshot)</span>
 <span id="cb13-35"><a href="#cb13-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-36"><a href="#cb13-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-37"><a href="#cb13-37" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_process</span>(<span class="co">_delta</span>):</span>
-<span id="cb13-38"><a href="#cb13-38" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> spatial_context:</span>
-<span id="cb13-39"><a href="#cb13-39" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
-<span id="cb13-40"><a href="#cb13-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-41"><a href="#cb13-41" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> entities.<span class="fu">is_empty</span>():</span>
+<span id="cb13-36"><a href="#cb13-36" aria-hidden="true" tabindex="-1"></a>    <span class="co"># clean up our discovery result.</span></span>
+<span id="cb13-37"><a href="#cb13-37" aria-hidden="true" tabindex="-1"></a>    discovery_result <span class="op">=</span> <span class="va">null</span></span>
+<span id="cb13-38"><a href="#cb13-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-39"><a href="#cb13-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-40"><a href="#cb13-40" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_process</span>(<span class="co">_delta</span>):</span>
+<span id="cb13-41"><a href="#cb13-41" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> spatial_context:</span>
 <span id="cb13-42"><a href="#cb13-42" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
 <span id="cb13-43"><a href="#cb13-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-44"><a href="#cb13-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> entity_rids: Array[RID]</span>
-<span id="cb13-45"><a href="#cb13-45" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> entity_id <span class="kw">in</span> entities:</span>
-<span id="cb13-46"><a href="#cb13-46" aria-hidden="true" tabindex="-1"></a>        entity_rids.<span class="fu">push_back</span>(entities[entity_id].entity)</span>
-<span id="cb13-47"><a href="#cb13-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-48"><a href="#cb13-48" aria-hidden="true" tabindex="-1"></a>    <span class="co"># We just want our anchor component here.</span></span>
-<span id="cb13-49"><a href="#cb13-49" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> snapshot : RID <span class="op">=</span> OpenXRSpatialEntityExtension.<span class="fu">update_spatial_entities</span>(spatial_context, entity_rids, [ \</span>
-<span id="cb13-50"><a href="#cb13-50" aria-hidden="true" tabindex="-1"></a>            OpenXRSpatialEntityExtension.COMPONENT_TYPE_ANCHOR, \</span>
-<span id="cb13-51"><a href="#cb13-51" aria-hidden="true" tabindex="-1"></a>        ])</span>
-<span id="cb13-52"><a href="#cb13-52" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> snapshot:</span>
-<span id="cb13-53"><a href="#cb13-53" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Process our snapshot.</span></span>
-<span id="cb13-54"><a href="#cb13-54" aria-hidden="true" tabindex="-1"></a>        <span class="fu">_process_snapshot</span>(snapshot)</span>
-<span id="cb13-55"><a href="#cb13-55" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-56"><a href="#cb13-56" aria-hidden="true" tabindex="-1"></a>        <span class="co"># And clean up our snapshot.</span></span>
-<span id="cb13-57"><a href="#cb13-57" aria-hidden="true" tabindex="-1"></a>        OpenXRSpatialEntityExtension.<span class="fu">free_spatial_snapshot</span>(snapshot)</span>
+<span id="cb13-44"><a href="#cb13-44" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> entities.<span class="fu">is_empty</span>():</span>
+<span id="cb13-45"><a href="#cb13-45" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
+<span id="cb13-46"><a href="#cb13-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-47"><a href="#cb13-47" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> entity_rids: Array[RID]</span>
+<span id="cb13-48"><a href="#cb13-48" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> entity_id <span class="kw">in</span> entities:</span>
+<span id="cb13-49"><a href="#cb13-49" aria-hidden="true" tabindex="-1"></a>        entity_rids.<span class="fu">push_back</span>(entities[entity_id].entity)</span>
+<span id="cb13-50"><a href="#cb13-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-51"><a href="#cb13-51" aria-hidden="true" tabindex="-1"></a>    <span class="co"># We just want our anchor component here.</span></span>
+<span id="cb13-52"><a href="#cb13-52" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> snapshot : RID <span class="op">=</span> OpenXRSpatialEntityExtension.<span class="fu">update_spatial_entities</span>(spatial_context, entity_rids, [ \</span>
+<span id="cb13-53"><a href="#cb13-53" aria-hidden="true" tabindex="-1"></a>            OpenXRSpatialEntityExtension.COMPONENT_TYPE_ANCHOR, \</span>
+<span id="cb13-54"><a href="#cb13-54" aria-hidden="true" tabindex="-1"></a>        ])</span>
+<span id="cb13-55"><a href="#cb13-55" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> snapshot:</span>
+<span id="cb13-56"><a href="#cb13-56" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Process our snapshot.</span></span>
+<span id="cb13-57"><a href="#cb13-57" aria-hidden="true" tabindex="-1"></a>        <span class="fu">_process_snapshot</span>(snapshot)</span>
 <span id="cb13-58"><a href="#cb13-58" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-59"><a href="#cb13-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-60"><a href="#cb13-60" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_process_snapshot</span>(p_snapshot, p_get_uuids):</span>
-<span id="cb13-61"><a href="#cb13-61" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span></code></pre></div>
+<span id="cb13-59"><a href="#cb13-59" aria-hidden="true" tabindex="-1"></a>        <span class="co"># And clean up our snapshot.</span></span>
+<span id="cb13-60"><a href="#cb13-60" aria-hidden="true" tabindex="-1"></a>        OpenXRSpatialEntityExtension.<span class="fu">free_spatial_snapshot</span>(snapshot)</span>
+<span id="cb13-61"><a href="#cb13-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-62"><a href="#cb13-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-63"><a href="#cb13-63" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_process_snapshot</span>(p_snapshot, p_get_uuids):</span>
+<span id="cb13-64"><a href="#cb13-64" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span></code></pre></div>
 <p>Finally we can process our snapshot. Note that we are using ref as our tracker class as this already has all the support for anchors built in.</p>
 <div class="sourceCode" id="cb14"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>...</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -940,7 +966,7 @@
 <span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>        result_data.<span class="fu">push_back</span>(persistent_list)</span>
 <span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> OpenXRSpatialEntityExtension.<span class="fu">query_snapshot</span>(p_snapshot, result_data):</span>
-<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> query_result_data.<span class="fu">get_entity_id_size</span>():</span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> query_result_data.<span class="fu">get_get_capacity</span>():</span>
 <span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_id <span class="op">=</span> query_result_data.<span class="fu">get_entity_id</span>(i)</span>
 <span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_state <span class="op">=</span> query_result_data.<span class="fu">get_entity_state</span>(i)</span>
 <span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a></span>
@@ -1053,7 +1079,7 @@
 <span id="cb15-24"><a href="#cb15-24" aria-hidden="true" tabindex="-1"></a>    await future_result.completed</span>
 <span id="cb15-25"><a href="#cb15-25" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-26"><a href="#cb15-26" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Obtain our result.</span></span>
-<span id="cb15-27"><a href="#cb15-27" aria-hidden="true" tabindex="-1"></a>    spatial_context <span class="op">=</span> future_result.<span class="fu">get_spatial_context</span>()</span>
+<span id="cb15-27"><a href="#cb15-27" aria-hidden="true" tabindex="-1"></a>    spatial_context <span class="op">=</span> future_result.<span class="fu">get_result_value</span>()</span>
 <span id="cb15-28"><a href="#cb15-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> spatial_context:</span>
 <span id="cb15-29"><a href="#cb15-29" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Connect to our discovery signal.</span></span>
 <span id="cb15-30"><a href="#cb15-30" aria-hidden="true" tabindex="-1"></a>        OpenXRSpatialEntityExtension.spatial_discovery_recommended.<span class="bu">connect</span>(<span class="co">_on_perform_discovery</span>)</span>
@@ -1095,7 +1121,7 @@
 <span id="cb15-66"><a href="#cb15-66" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-67"><a href="#cb15-67" aria-hidden="true" tabindex="-1"></a>    <span class="co"># If we currently have an ongoing discovery result, cancel it.</span></span>
 <span id="cb15-68"><a href="#cb15-68" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> discovery_result:</span>
-<span id="cb15-69"><a href="#cb15-69" aria-hidden="true" tabindex="-1"></a>        discovery_result.<span class="fu">cancel_discovery</span>()</span>
+<span id="cb15-69"><a href="#cb15-69" aria-hidden="true" tabindex="-1"></a>        discovery_result.<span class="fu">cancel_future</span>()</span>
 <span id="cb15-70"><a href="#cb15-70" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-71"><a href="#cb15-71" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Perform our discovery.</span></span>
 <span id="cb15-72"><a href="#cb15-72" aria-hidden="true" tabindex="-1"></a>    discovery_result <span class="op">=</span> OpenXRSpatialEntityExtension.<span class="fu">discover_spatial_entities</span>(spatial_context, \</span>
@@ -1112,110 +1138,112 @@
 <span id="cb15-83"><a href="#cb15-83" aria-hidden="true" tabindex="-1"></a>        <span class="co"># And clean up our snapshot.</span></span>
 <span id="cb15-84"><a href="#cb15-84" aria-hidden="true" tabindex="-1"></a>        OpenXRSpatialEntityExtension.<span class="fu">free_spatial_snapshot</span>(snapshot)</span>
 <span id="cb15-85"><a href="#cb15-85" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-86"><a href="#cb15-86" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-87"><a href="#cb15-87" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_process_snapshot</span>(p_snapshot):</span>
-<span id="cb15-88"><a href="#cb15-88" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> result_data : Array</span>
-<span id="cb15-89"><a href="#cb15-89" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-90"><a href="#cb15-90" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Make a copy of the entities we&#39;ve currently found.</span></span>
-<span id="cb15-91"><a href="#cb15-91" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> org_entities : PackedInt64Array</span>
-<span id="cb15-92"><a href="#cb15-92" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> entity_id <span class="kw">in</span> entities:</span>
-<span id="cb15-93"><a href="#cb15-93" aria-hidden="true" tabindex="-1"></a>        org_entities.<span class="fu">push_back</span>(entity_id)</span>
-<span id="cb15-94"><a href="#cb15-94" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-95"><a href="#cb15-95" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Always include our query result data.</span></span>
-<span id="cb15-96"><a href="#cb15-96" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> query_result_data : OpenXRSpatialQueryResultData <span class="op">=</span> OpenXRSpatialQueryResultData.<span class="fu">new</span>()</span>
-<span id="cb15-97"><a href="#cb15-97" aria-hidden="true" tabindex="-1"></a>    result_data.<span class="fu">push_back</span>(query_result_data)</span>
-<span id="cb15-98"><a href="#cb15-98" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-99"><a href="#cb15-99" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Add our bounded 2D component data.</span></span>
-<span id="cb15-100"><a href="#cb15-100" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> bounded2d_list : OpenXRSpatialComponentBounded2DList <span class="op">=</span> OpenXRSpatialComponentBounded2DList.<span class="fu">new</span>()</span>
-<span id="cb15-101"><a href="#cb15-101" aria-hidden="true" tabindex="-1"></a>    result_data.<span class="fu">push_back</span>(bounded2d_list)</span>
-<span id="cb15-102"><a href="#cb15-102" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-103"><a href="#cb15-103" aria-hidden="true" tabindex="-1"></a>    <span class="co"># And our plane alignment component data.</span></span>
-<span id="cb15-104"><a href="#cb15-104" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> alignment_list : OpenXRSpatialComponentPlaneAlignmentList <span class="op">=</span> OpenXRSpatialComponentPlaneAlignmentList.<span class="fu">new</span>()</span>
-<span id="cb15-105"><a href="#cb15-105" aria-hidden="true" tabindex="-1"></a>    result_data.<span class="fu">push_back</span>(alignment_list)</span>
-<span id="cb15-106"><a href="#cb15-106" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-107"><a href="#cb15-107" aria-hidden="true" tabindex="-1"></a>    <span class="co"># We need either a Mesh2D or a Polygon2D, we don&#39;t need both.</span></span>
-<span id="cb15-108"><a href="#cb15-108" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> mesh2d_list : OpenXRSpatialComponentMesh2DList</span>
-<span id="cb15-109"><a href="#cb15-109" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> polygon2d_list : OpenXRSpatialComponentPolygon2DList</span>
-<span id="cb15-110"><a href="#cb15-110" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> plane_capability.<span class="fu">get_supports_mesh_2d</span>():</span>
-<span id="cb15-111"><a href="#cb15-111" aria-hidden="true" tabindex="-1"></a>        mesh2d_list <span class="op">=</span> OpenXRSpatialComponentMesh2DList.<span class="fu">new</span>()</span>
-<span id="cb15-112"><a href="#cb15-112" aria-hidden="true" tabindex="-1"></a>        result_data.<span class="fu">push_back</span>(mesh2d_list)</span>
-<span id="cb15-113"><a href="#cb15-113" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> plane_capability.<span class="fu">get_supports_polygons</span>():</span>
-<span id="cb15-114"><a href="#cb15-114" aria-hidden="true" tabindex="-1"></a>        polygon2d_list <span class="op">=</span> OpenXRSpatialComponentPolygon2DList.<span class="fu">new</span>()</span>
-<span id="cb15-115"><a href="#cb15-115" aria-hidden="true" tabindex="-1"></a>        result_data.<span class="fu">push_back</span>(polygon2d_list)</span>
-<span id="cb15-116"><a href="#cb15-116" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-117"><a href="#cb15-117" aria-hidden="true" tabindex="-1"></a>    <span class="co"># And add our semantic labels if supported.</span></span>
-<span id="cb15-118"><a href="#cb15-118" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> label_list : OpenXRSpatialComponentPlaneSemanticLabelList</span>
-<span id="cb15-119"><a href="#cb15-119" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> plane_capability.<span class="fu">get_supports_labels</span>():</span>
-<span id="cb15-120"><a href="#cb15-120" aria-hidden="true" tabindex="-1"></a>        label_list <span class="op">=</span> OpenXRSpatialComponentPlaneSemanticLabelList.<span class="fu">new</span>()</span>
-<span id="cb15-121"><a href="#cb15-121" aria-hidden="true" tabindex="-1"></a>        result_data.<span class="fu">push_back</span>(label_list)</span>
-<span id="cb15-122"><a href="#cb15-122" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-123"><a href="#cb15-123" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> OpenXRSpatialEntityExtension.<span class="fu">query_snapshot</span>(p_snapshot, result_data):</span>
-<span id="cb15-124"><a href="#cb15-124" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> query_result_data.<span class="fu">get_entity_id_size</span>():</span>
-<span id="cb15-125"><a href="#cb15-125" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_id <span class="op">=</span> query_result_data.<span class="fu">get_entity_id</span>(i)</span>
-<span id="cb15-126"><a href="#cb15-126" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_state <span class="op">=</span> query_result_data.<span class="fu">get_entity_state</span>(i)</span>
-<span id="cb15-127"><a href="#cb15-127" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-128"><a href="#cb15-128" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Remove the entity from our original list.</span></span>
-<span id="cb15-129"><a href="#cb15-129" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> org_entities.<span class="fu">has</span>(entity_id):</span>
-<span id="cb15-130"><a href="#cb15-130" aria-hidden="true" tabindex="-1"></a>                org_entities.<span class="fu">erase</span>(entity_id)</span>
-<span id="cb15-131"><a href="#cb15-131" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-132"><a href="#cb15-132" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> entity_state <span class="op">==</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_STOPPED:</span>
-<span id="cb15-133"><a href="#cb15-133" aria-hidden="true" tabindex="-1"></a>                <span class="co"># We&#39;re not doing update snapshots so we shouldn&#39;t get this,</span></span>
-<span id="cb15-134"><a href="#cb15-134" aria-hidden="true" tabindex="-1"></a>                <span class="co"># but just to future proof:</span></span>
-<span id="cb15-135"><a href="#cb15-135" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entities.<span class="fu">has</span>(entity_id):</span>
-<span id="cb15-136"><a href="#cb15-136" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">var</span> entity_tracker : OpenXRPlaneTracker <span class="op">=</span> entities[entity_id]</span>
-<span id="cb15-137"><a href="#cb15-137" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.spatial_tracking_state <span class="op">=</span> entity_state</span>
-<span id="cb15-138"><a href="#cb15-138" aria-hidden="true" tabindex="-1"></a>                    XRServer.<span class="fu">remove_tracker</span>(entity_tracker)</span>
-<span id="cb15-139"><a href="#cb15-139" aria-hidden="true" tabindex="-1"></a>                    entities.<span class="fu">erase</span>(entity_id)</span>
-<span id="cb15-140"><a href="#cb15-140" aria-hidden="true" tabindex="-1"></a>            <span class="cf">else</span>:</span>
-<span id="cb15-141"><a href="#cb15-141" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> entity_tracker : OpenXRPlaneTracker</span>
-<span id="cb15-142"><a href="#cb15-142" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> register_with_xr_server : bool <span class="op">=</span> <span class="va">false</span></span>
-<span id="cb15-143"><a href="#cb15-143" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entities.<span class="fu">has</span>(entity_id):</span>
-<span id="cb15-144"><a href="#cb15-144" aria-hidden="true" tabindex="-1"></a>                    entity_tracker <span class="op">=</span> entities[entity_id]</span>
-<span id="cb15-145"><a href="#cb15-145" aria-hidden="true" tabindex="-1"></a>                <span class="cf">else</span>:</span>
-<span id="cb15-146"><a href="#cb15-146" aria-hidden="true" tabindex="-1"></a>                    entity_tracker <span class="op">=</span> OpenXRPlaneTracker.<span class="fu">new</span>()</span>
-<span id="cb15-147"><a href="#cb15-147" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.entity <span class="op">=</span> OpenXRSpatialEntityExtension.<span class="fu">make_spatial_entity</span>(spatial_context, entity_id)</span>
-<span id="cb15-148"><a href="#cb15-148" aria-hidden="true" tabindex="-1"></a>                    entities[entity_id] <span class="op">=</span> entity_tracker</span>
-<span id="cb15-149"><a href="#cb15-149" aria-hidden="true" tabindex="-1"></a>                    register_with_xr_server <span class="op">=</span> <span class="va">true</span></span>
-<span id="cb15-150"><a href="#cb15-150" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-151"><a href="#cb15-151" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Copy the state.</span></span>
-<span id="cb15-152"><a href="#cb15-152" aria-hidden="true" tabindex="-1"></a>                entity_tracker.spatial_tracking_state <span class="op">=</span> entity_state</span>
-<span id="cb15-153"><a href="#cb15-153" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-154"><a href="#cb15-154" aria-hidden="true" tabindex="-1"></a>                <span class="co"># If we&#39;re tracking, we should query the rest of our components.</span></span>
-<span id="cb15-155"><a href="#cb15-155" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entity_state <span class="op">==</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_TRACKING:</span>
-<span id="cb15-156"><a href="#cb15-156" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">var</span> center_pose : Transform3D <span class="op">=</span> bounded2d_list.<span class="fu">get_center_pose</span>(i)</span>
-<span id="cb15-157"><a href="#cb15-157" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.<span class="fu">set_pose</span>(<span class="st">&quot;default&quot;</span>, center_pose, <span class="fu">Vector3</span>(), <span class="fu">Vector3</span>(), XRPose.XR_TRACKING_CONFIDENCE_HIGH)</span>
-<span id="cb15-158"><a href="#cb15-158" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-159"><a href="#cb15-159" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.bounds_size <span class="op">=</span> bounded2d_list.<span class="fu">get_size</span>(i)</span>
-<span id="cb15-160"><a href="#cb15-160" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.plane_alignment <span class="op">=</span> alignment_list.<span class="fu">get_plane_alignment</span>(i)</span>
-<span id="cb15-161"><a href="#cb15-161" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-162"><a href="#cb15-162" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> mesh2d_list:</span>
-<span id="cb15-163"><a href="#cb15-163" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.<span class="fu">set_mesh_data</span>( \</span>
-<span id="cb15-164"><a href="#cb15-164" aria-hidden="true" tabindex="-1"></a>                                mesh2d_list.<span class="fu">get_transform</span>(i), \</span>
-<span id="cb15-165"><a href="#cb15-165" aria-hidden="true" tabindex="-1"></a>                                mesh2d_list.<span class="fu">get_vertices</span>(p_snapshot, i), \</span>
-<span id="cb15-166"><a href="#cb15-166" aria-hidden="true" tabindex="-1"></a>                                mesh2d_list.<span class="fu">get_indices</span>(p_snapshot, i))</span>
-<span id="cb15-167"><a href="#cb15-167" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">elif</span> polygon2d_list:</span>
-<span id="cb15-168"><a href="#cb15-168" aria-hidden="true" tabindex="-1"></a>                        <span class="co"># The logic in our tracker will convert the polygon to a mesh.</span></span>
-<span id="cb15-169"><a href="#cb15-169" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.<span class="fu">set_mesh_data</span>( \</span>
-<span id="cb15-170"><a href="#cb15-170" aria-hidden="true" tabindex="-1"></a>                                polygon2d_list.<span class="fu">get_transform</span>(i), \</span>
-<span id="cb15-171"><a href="#cb15-171" aria-hidden="true" tabindex="-1"></a>                                polygon2d_list.<span class="fu">get_vertices</span>(p_snapshot, i))</span>
-<span id="cb15-172"><a href="#cb15-172" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">else</span>:</span>
-<span id="cb15-173"><a href="#cb15-173" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.<span class="fu">clear_mesh_data</span>()</span>
-<span id="cb15-174"><a href="#cb15-174" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-175"><a href="#cb15-175" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> label_list:</span>
-<span id="cb15-176"><a href="#cb15-176" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.plane_label <span class="op">=</span> label_list.<span class="fu">get_plane_semantic_label</span>(i)</span>
-<span id="cb15-177"><a href="#cb15-177" aria-hidden="true" tabindex="-1"></a>                <span class="cf">else</span>:</span>
-<span id="cb15-178"><a href="#cb15-178" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.<span class="fu">invalidate_pose</span>(<span class="st">&quot;default&quot;</span>)</span>
-<span id="cb15-179"><a href="#cb15-179" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-180"><a href="#cb15-180" aria-hidden="true" tabindex="-1"></a>                <span class="co"># We don&#39;t register our tracker until after we&#39;ve set our initial data.</span></span>
-<span id="cb15-181"><a href="#cb15-181" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> register_with_xr_server:</span>
-<span id="cb15-182"><a href="#cb15-182" aria-hidden="true" tabindex="-1"></a>                    XRServer.<span class="fu">add_tracker</span>(entity_tracker)</span>
-<span id="cb15-183"><a href="#cb15-183" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-184"><a href="#cb15-184" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Any entities we&#39;ve got left over, we can remove.</span></span>
-<span id="cb15-185"><a href="#cb15-185" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> entity_id <span class="kw">in</span> org_entities:</span>
-<span id="cb15-186"><a href="#cb15-186" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> entity_tracker : OpenXRPlaneTracker <span class="op">=</span> entities[entity_id]</span>
-<span id="cb15-187"><a href="#cb15-187" aria-hidden="true" tabindex="-1"></a>        entity_tracker.spatial_tracking_state <span class="op">=</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_STOPPED</span>
-<span id="cb15-188"><a href="#cb15-188" aria-hidden="true" tabindex="-1"></a>        XRServer.<span class="fu">remove_tracker</span>(entity_tracker)</span>
-<span id="cb15-189"><a href="#cb15-189" aria-hidden="true" tabindex="-1"></a>        entities.<span class="fu">erase</span>(entity_id)</span></code></pre></div>
+<span id="cb15-86"><a href="#cb15-86" aria-hidden="true" tabindex="-1"></a>    <span class="co"># clean up our discovery result.</span></span>
+<span id="cb15-87"><a href="#cb15-87" aria-hidden="true" tabindex="-1"></a>    discovery_result <span class="op">=</span> <span class="va">null</span></span>
+<span id="cb15-88"><a href="#cb15-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-89"><a href="#cb15-89" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_process_snapshot</span>(p_snapshot):</span>
+<span id="cb15-90"><a href="#cb15-90" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> result_data : Array</span>
+<span id="cb15-91"><a href="#cb15-91" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-92"><a href="#cb15-92" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Make a copy of the entities we&#39;ve currently found.</span></span>
+<span id="cb15-93"><a href="#cb15-93" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> org_entities : PackedInt64Array</span>
+<span id="cb15-94"><a href="#cb15-94" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> entity_id <span class="kw">in</span> entities:</span>
+<span id="cb15-95"><a href="#cb15-95" aria-hidden="true" tabindex="-1"></a>        org_entities.<span class="fu">push_back</span>(entity_id)</span>
+<span id="cb15-96"><a href="#cb15-96" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-97"><a href="#cb15-97" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Always include our query result data.</span></span>
+<span id="cb15-98"><a href="#cb15-98" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> query_result_data : OpenXRSpatialQueryResultData <span class="op">=</span> OpenXRSpatialQueryResultData.<span class="fu">new</span>()</span>
+<span id="cb15-99"><a href="#cb15-99" aria-hidden="true" tabindex="-1"></a>    result_data.<span class="fu">push_back</span>(query_result_data)</span>
+<span id="cb15-100"><a href="#cb15-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-101"><a href="#cb15-101" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Add our bounded 2D component data.</span></span>
+<span id="cb15-102"><a href="#cb15-102" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> bounded2d_list : OpenXRSpatialComponentBounded2DList <span class="op">=</span> OpenXRSpatialComponentBounded2DList.<span class="fu">new</span>()</span>
+<span id="cb15-103"><a href="#cb15-103" aria-hidden="true" tabindex="-1"></a>    result_data.<span class="fu">push_back</span>(bounded2d_list)</span>
+<span id="cb15-104"><a href="#cb15-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-105"><a href="#cb15-105" aria-hidden="true" tabindex="-1"></a>    <span class="co"># And our plane alignment component data.</span></span>
+<span id="cb15-106"><a href="#cb15-106" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> alignment_list : OpenXRSpatialComponentPlaneAlignmentList <span class="op">=</span> OpenXRSpatialComponentPlaneAlignmentList.<span class="fu">new</span>()</span>
+<span id="cb15-107"><a href="#cb15-107" aria-hidden="true" tabindex="-1"></a>    result_data.<span class="fu">push_back</span>(alignment_list)</span>
+<span id="cb15-108"><a href="#cb15-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-109"><a href="#cb15-109" aria-hidden="true" tabindex="-1"></a>    <span class="co"># We need either a Mesh2D or a Polygon2D, we don&#39;t need both.</span></span>
+<span id="cb15-110"><a href="#cb15-110" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> mesh2d_list : OpenXRSpatialComponentMesh2DList</span>
+<span id="cb15-111"><a href="#cb15-111" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> polygon2d_list : OpenXRSpatialComponentPolygon2DList</span>
+<span id="cb15-112"><a href="#cb15-112" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> plane_capability.<span class="fu">get_supports_mesh_2d</span>():</span>
+<span id="cb15-113"><a href="#cb15-113" aria-hidden="true" tabindex="-1"></a>        mesh2d_list <span class="op">=</span> OpenXRSpatialComponentMesh2DList.<span class="fu">new</span>()</span>
+<span id="cb15-114"><a href="#cb15-114" aria-hidden="true" tabindex="-1"></a>        result_data.<span class="fu">push_back</span>(mesh2d_list)</span>
+<span id="cb15-115"><a href="#cb15-115" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> plane_capability.<span class="fu">get_supports_polygons</span>():</span>
+<span id="cb15-116"><a href="#cb15-116" aria-hidden="true" tabindex="-1"></a>        polygon2d_list <span class="op">=</span> OpenXRSpatialComponentPolygon2DList.<span class="fu">new</span>()</span>
+<span id="cb15-117"><a href="#cb15-117" aria-hidden="true" tabindex="-1"></a>        result_data.<span class="fu">push_back</span>(polygon2d_list)</span>
+<span id="cb15-118"><a href="#cb15-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-119"><a href="#cb15-119" aria-hidden="true" tabindex="-1"></a>    <span class="co"># And add our semantic labels if supported.</span></span>
+<span id="cb15-120"><a href="#cb15-120" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> label_list : OpenXRSpatialComponentPlaneSemanticLabelList</span>
+<span id="cb15-121"><a href="#cb15-121" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> plane_capability.<span class="fu">get_supports_labels</span>():</span>
+<span id="cb15-122"><a href="#cb15-122" aria-hidden="true" tabindex="-1"></a>        label_list <span class="op">=</span> OpenXRSpatialComponentPlaneSemanticLabelList.<span class="fu">new</span>()</span>
+<span id="cb15-123"><a href="#cb15-123" aria-hidden="true" tabindex="-1"></a>        result_data.<span class="fu">push_back</span>(label_list)</span>
+<span id="cb15-124"><a href="#cb15-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-125"><a href="#cb15-125" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> OpenXRSpatialEntityExtension.<span class="fu">query_snapshot</span>(p_snapshot, result_data):</span>
+<span id="cb15-126"><a href="#cb15-126" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> query_result_data.<span class="fu">get_get_capacity</span>():</span>
+<span id="cb15-127"><a href="#cb15-127" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_id <span class="op">=</span> query_result_data.<span class="fu">get_entity_id</span>(i)</span>
+<span id="cb15-128"><a href="#cb15-128" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_state <span class="op">=</span> query_result_data.<span class="fu">get_entity_state</span>(i)</span>
+<span id="cb15-129"><a href="#cb15-129" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-130"><a href="#cb15-130" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Remove the entity from our original list.</span></span>
+<span id="cb15-131"><a href="#cb15-131" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> org_entities.<span class="fu">has</span>(entity_id):</span>
+<span id="cb15-132"><a href="#cb15-132" aria-hidden="true" tabindex="-1"></a>                org_entities.<span class="fu">erase</span>(entity_id)</span>
+<span id="cb15-133"><a href="#cb15-133" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-134"><a href="#cb15-134" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> entity_state <span class="op">==</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_STOPPED:</span>
+<span id="cb15-135"><a href="#cb15-135" aria-hidden="true" tabindex="-1"></a>                <span class="co"># We&#39;re not doing update snapshots so we shouldn&#39;t get this,</span></span>
+<span id="cb15-136"><a href="#cb15-136" aria-hidden="true" tabindex="-1"></a>                <span class="co"># but just to future proof:</span></span>
+<span id="cb15-137"><a href="#cb15-137" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entities.<span class="fu">has</span>(entity_id):</span>
+<span id="cb15-138"><a href="#cb15-138" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">var</span> entity_tracker : OpenXRPlaneTracker <span class="op">=</span> entities[entity_id]</span>
+<span id="cb15-139"><a href="#cb15-139" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.spatial_tracking_state <span class="op">=</span> entity_state</span>
+<span id="cb15-140"><a href="#cb15-140" aria-hidden="true" tabindex="-1"></a>                    XRServer.<span class="fu">remove_tracker</span>(entity_tracker)</span>
+<span id="cb15-141"><a href="#cb15-141" aria-hidden="true" tabindex="-1"></a>                    entities.<span class="fu">erase</span>(entity_id)</span>
+<span id="cb15-142"><a href="#cb15-142" aria-hidden="true" tabindex="-1"></a>            <span class="cf">else</span>:</span>
+<span id="cb15-143"><a href="#cb15-143" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> entity_tracker : OpenXRPlaneTracker</span>
+<span id="cb15-144"><a href="#cb15-144" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> register_with_xr_server : bool <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb15-145"><a href="#cb15-145" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entities.<span class="fu">has</span>(entity_id):</span>
+<span id="cb15-146"><a href="#cb15-146" aria-hidden="true" tabindex="-1"></a>                    entity_tracker <span class="op">=</span> entities[entity_id]</span>
+<span id="cb15-147"><a href="#cb15-147" aria-hidden="true" tabindex="-1"></a>                <span class="cf">else</span>:</span>
+<span id="cb15-148"><a href="#cb15-148" aria-hidden="true" tabindex="-1"></a>                    entity_tracker <span class="op">=</span> OpenXRPlaneTracker.<span class="fu">new</span>()</span>
+<span id="cb15-149"><a href="#cb15-149" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.entity <span class="op">=</span> OpenXRSpatialEntityExtension.<span class="fu">make_spatial_entity</span>(spatial_context, entity_id)</span>
+<span id="cb15-150"><a href="#cb15-150" aria-hidden="true" tabindex="-1"></a>                    entities[entity_id] <span class="op">=</span> entity_tracker</span>
+<span id="cb15-151"><a href="#cb15-151" aria-hidden="true" tabindex="-1"></a>                    register_with_xr_server <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb15-152"><a href="#cb15-152" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-153"><a href="#cb15-153" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Copy the state.</span></span>
+<span id="cb15-154"><a href="#cb15-154" aria-hidden="true" tabindex="-1"></a>                entity_tracker.spatial_tracking_state <span class="op">=</span> entity_state</span>
+<span id="cb15-155"><a href="#cb15-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-156"><a href="#cb15-156" aria-hidden="true" tabindex="-1"></a>                <span class="co"># If we&#39;re tracking, we should query the rest of our components.</span></span>
+<span id="cb15-157"><a href="#cb15-157" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entity_state <span class="op">==</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_TRACKING:</span>
+<span id="cb15-158"><a href="#cb15-158" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">var</span> center_pose : Transform3D <span class="op">=</span> bounded2d_list.<span class="fu">get_center_pose</span>(i)</span>
+<span id="cb15-159"><a href="#cb15-159" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.<span class="fu">set_pose</span>(<span class="st">&quot;default&quot;</span>, center_pose, <span class="fu">Vector3</span>(), <span class="fu">Vector3</span>(), XRPose.XR_TRACKING_CONFIDENCE_HIGH)</span>
+<span id="cb15-160"><a href="#cb15-160" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-161"><a href="#cb15-161" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.bounds_size <span class="op">=</span> bounded2d_list.<span class="fu">get_size</span>(i)</span>
+<span id="cb15-162"><a href="#cb15-162" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.plane_alignment <span class="op">=</span> alignment_list.<span class="fu">get_plane_alignment</span>(i)</span>
+<span id="cb15-163"><a href="#cb15-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-164"><a href="#cb15-164" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> mesh2d_list:</span>
+<span id="cb15-165"><a href="#cb15-165" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.<span class="fu">set_mesh_data</span>( \</span>
+<span id="cb15-166"><a href="#cb15-166" aria-hidden="true" tabindex="-1"></a>                                mesh2d_list.<span class="fu">get_transform</span>(i), \</span>
+<span id="cb15-167"><a href="#cb15-167" aria-hidden="true" tabindex="-1"></a>                                mesh2d_list.<span class="fu">get_vertices</span>(p_snapshot, i), \</span>
+<span id="cb15-168"><a href="#cb15-168" aria-hidden="true" tabindex="-1"></a>                                mesh2d_list.<span class="fu">get_indices</span>(p_snapshot, i))</span>
+<span id="cb15-169"><a href="#cb15-169" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">elif</span> polygon2d_list:</span>
+<span id="cb15-170"><a href="#cb15-170" aria-hidden="true" tabindex="-1"></a>                        <span class="co"># The logic in our tracker will convert the polygon to a mesh.</span></span>
+<span id="cb15-171"><a href="#cb15-171" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.<span class="fu">set_mesh_data</span>( \</span>
+<span id="cb15-172"><a href="#cb15-172" aria-hidden="true" tabindex="-1"></a>                                polygon2d_list.<span class="fu">get_transform</span>(i), \</span>
+<span id="cb15-173"><a href="#cb15-173" aria-hidden="true" tabindex="-1"></a>                                polygon2d_list.<span class="fu">get_vertices</span>(p_snapshot, i))</span>
+<span id="cb15-174"><a href="#cb15-174" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">else</span>:</span>
+<span id="cb15-175"><a href="#cb15-175" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.<span class="fu">clear_mesh_data</span>()</span>
+<span id="cb15-176"><a href="#cb15-176" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-177"><a href="#cb15-177" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> label_list:</span>
+<span id="cb15-178"><a href="#cb15-178" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.plane_label <span class="op">=</span> label_list.<span class="fu">get_plane_semantic_label</span>(i)</span>
+<span id="cb15-179"><a href="#cb15-179" aria-hidden="true" tabindex="-1"></a>                <span class="cf">else</span>:</span>
+<span id="cb15-180"><a href="#cb15-180" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.<span class="fu">invalidate_pose</span>(<span class="st">&quot;default&quot;</span>)</span>
+<span id="cb15-181"><a href="#cb15-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-182"><a href="#cb15-182" aria-hidden="true" tabindex="-1"></a>                <span class="co"># We don&#39;t register our tracker until after we&#39;ve set our initial data.</span></span>
+<span id="cb15-183"><a href="#cb15-183" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> register_with_xr_server:</span>
+<span id="cb15-184"><a href="#cb15-184" aria-hidden="true" tabindex="-1"></a>                    XRServer.<span class="fu">add_tracker</span>(entity_tracker)</span>
+<span id="cb15-185"><a href="#cb15-185" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-186"><a href="#cb15-186" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Any entities we&#39;ve got left over, we can remove.</span></span>
+<span id="cb15-187"><a href="#cb15-187" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> entity_id <span class="kw">in</span> org_entities:</span>
+<span id="cb15-188"><a href="#cb15-188" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> entity_tracker : OpenXRPlaneTracker <span class="op">=</span> entities[entity_id]</span>
+<span id="cb15-189"><a href="#cb15-189" aria-hidden="true" tabindex="-1"></a>        entity_tracker.spatial_tracking_state <span class="op">=</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_STOPPED</span>
+<span id="cb15-190"><a href="#cb15-190" aria-hidden="true" tabindex="-1"></a>        XRServer.<span class="fu">remove_tracker</span>(entity_tracker)</span>
+<span id="cb15-191"><a href="#cb15-191" aria-hidden="true" tabindex="-1"></a>        entities.<span class="fu">erase</span>(entity_id)</span></code></pre></div>
 <h3 id="marker-tracking-capability">Marker tracking capability</h3>
 <p>Marker tracking is handled by the ref singleton class.</p>
 <p>Marker tracking works similarly to plane tracking, however we're now tracking specific entities in the real world based on some code printed on an object like a piece of paper.</p>
@@ -1231,22 +1259,22 @@
 <tbody>
 <tr>
 <td>April tag</td>
-<td><code>april_tag_is_supported</code></td>
+<td><code>is_april_tag_supported</code></td>
 <td>ref</td>
 </tr>
 <tr>
 <td>Aruco</td>
-<td><code>aruco_is_supported</code></td>
+<td><code>is_aruco_supported</code></td>
 <td>ref</td>
 </tr>
 <tr>
 <td>QR code</td>
-<td><code>qrcode_is_supported</code></td>
+<td><code>is_qrcode_supported</code></td>
 <td>ref</td>
 </tr>
 <tr>
 <td>Micro QR code</td>
-<td><code>micro_qrcode_is_supported</code></td>
+<td><code>is_micro_qrcode_supported</code></td>
 <td>ref</td>
 </tr>
 </tbody>
@@ -1269,12 +1297,12 @@
 <span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> configurations : Array</span>
 <span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Add our QR code configuration.</span></span>
-<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> OpenXRSpatialMarkerTrackingCapability.<span class="fu">qrcode_is_supported</span>():</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> OpenXRSpatialMarkerTrackingCapability.<span class="fu">is_qrcode_supported</span>():</span>
 <span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>        qrcode_config <span class="op">=</span> OpenXRSpatialCapabilityConfigurationQrCode.<span class="fu">new</span>()</span>
 <span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>        configurations.<span class="fu">push_back</span>(qrcode_config)</span>
 <span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Add our Aruco marker configuration.</span></span>
-<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> OpenXRSpatialMarkerTrackingCapability.<span class="fu">aruco_is_supported</span>():</span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> OpenXRSpatialMarkerTrackingCapability.<span class="fu">is_aruco_supported</span>():</span>
 <span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a>        aruco_config <span class="op">=</span> OpenXRSpatialCapabilityConfigurationAruco.<span class="fu">new</span>()</span>
 <span id="cb16-22"><a href="#cb16-22" aria-hidden="true" tabindex="-1"></a>        aruco_config.aruco_dict <span class="op">=</span> OpenXRSpatialCapabilityConfigurationAruco.ARUCO_DICT_7X7_1000</span>
 <span id="cb16-23"><a href="#cb16-23" aria-hidden="true" tabindex="-1"></a>        configurations.<span class="fu">push_back</span>(aruco_config)</span>
@@ -1289,7 +1317,7 @@
 <span id="cb16-32"><a href="#cb16-32" aria-hidden="true" tabindex="-1"></a>    await future_result.completed</span>
 <span id="cb16-33"><a href="#cb16-33" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-34"><a href="#cb16-34" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Obtain our result.</span></span>
-<span id="cb16-35"><a href="#cb16-35" aria-hidden="true" tabindex="-1"></a>    spatial_context <span class="op">=</span> future_result.<span class="fu">get_spatial_context</span>()</span>
+<span id="cb16-35"><a href="#cb16-35" aria-hidden="true" tabindex="-1"></a>    spatial_context <span class="op">=</span> future_result.<span class="fu">get_result_value</span>()</span>
 <span id="cb16-36"><a href="#cb16-36" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> spatial_context:</span>
 <span id="cb16-37"><a href="#cb16-37" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Connect to our discovery signal.</span></span>
 <span id="cb16-38"><a href="#cb16-38" aria-hidden="true" tabindex="-1"></a>        OpenXRSpatialEntityExtension.spatial_discovery_recommended.<span class="bu">connect</span>(<span class="co">_on_perform_discovery</span>)</span>
@@ -1358,7 +1386,7 @@
 <span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># If we currently have an ongoing discovery result, cancel it.</span></span>
 <span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> discovery_result:</span>
-<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>        discovery_result.<span class="fu">cancel_discovery</span>()</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>        discovery_result.<span class="fu">cancel_future</span>()</span>
 <span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Perform our discovery.</span></span>
 <span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>    discovery_result <span class="op">=</span> OpenXRSpatialEntityExtension.<span class="fu">discover_spatial_entities</span>(spatial_context, [\</span>
@@ -1377,88 +1405,90 @@
 <span id="cb17-29"><a href="#cb17-29" aria-hidden="true" tabindex="-1"></a>        <span class="co"># And clean up our snapshot.</span></span>
 <span id="cb17-30"><a href="#cb17-30" aria-hidden="true" tabindex="-1"></a>        OpenXRSpatialEntityExtension.<span class="fu">free_spatial_snapshot</span>(snapshot)</span>
 <span id="cb17-31"><a href="#cb17-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-32"><a href="#cb17-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-33"><a href="#cb17-33" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_process_snapshot</span>(p_snapshot, bool p_is_discovery):</span>
-<span id="cb17-34"><a href="#cb17-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> result_data : Array</span>
-<span id="cb17-35"><a href="#cb17-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-36"><a href="#cb17-36" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Make a copy of the entities we&#39;ve currently found.</span></span>
-<span id="cb17-37"><a href="#cb17-37" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> org_entities : PackedInt64Array</span>
-<span id="cb17-38"><a href="#cb17-38" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> p_is_discovery:</span>
-<span id="cb17-39"><a href="#cb17-39" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Only on discovery will we check if we have untracked entities to clean up.</span></span>
-<span id="cb17-40"><a href="#cb17-40" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> entity_id <span class="kw">in</span> entities:</span>
-<span id="cb17-41"><a href="#cb17-41" aria-hidden="true" tabindex="-1"></a>            org_entities.<span class="fu">push_back</span>(entity_id)</span>
-<span id="cb17-42"><a href="#cb17-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-43"><a href="#cb17-43" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Always include our query result data.</span></span>
-<span id="cb17-44"><a href="#cb17-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> query_result_data : OpenXRSpatialQueryResultData <span class="op">=</span> OpenXRSpatialQueryResultData.<span class="fu">new</span>()</span>
-<span id="cb17-45"><a href="#cb17-45" aria-hidden="true" tabindex="-1"></a>    result_data.<span class="fu">push_back</span>(query_result_data)</span>
-<span id="cb17-46"><a href="#cb17-46" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-47"><a href="#cb17-47" aria-hidden="true" tabindex="-1"></a>    <span class="co"># And our marker component data.</span></span>
-<span id="cb17-48"><a href="#cb17-48" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> marker_list : OpenXRSpatialComponentMarkerList</span>
-<span id="cb17-49"><a href="#cb17-49" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> p_is_discovery:</span>
-<span id="cb17-50"><a href="#cb17-50" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Only on discovery do we check our marker data</span></span>
-<span id="cb17-51"><a href="#cb17-51" aria-hidden="true" tabindex="-1"></a>        marker_list <span class="op">=</span> OpenXRSpatialComponentMarkerList.<span class="fu">new</span>()</span>
-<span id="cb17-52"><a href="#cb17-52" aria-hidden="true" tabindex="-1"></a>        result_data.<span class="fu">push_back</span>(marker_list)</span>
-<span id="cb17-53"><a href="#cb17-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-54"><a href="#cb17-54" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Add our bounded 2D component data.</span></span>
-<span id="cb17-55"><a href="#cb17-55" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> bounded2d_list : OpenXRSpatialComponentBounded2DList <span class="op">=</span> OpenXRSpatialComponentBounded2DList.<span class="fu">new</span>()</span>
-<span id="cb17-56"><a href="#cb17-56" aria-hidden="true" tabindex="-1"></a>    result_data.<span class="fu">push_back</span>(bounded2d_list)</span>
-<span id="cb17-57"><a href="#cb17-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-58"><a href="#cb17-58" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> OpenXRSpatialEntityExtension.<span class="fu">query_snapshot</span>(p_snapshot, result_data):</span>
-<span id="cb17-59"><a href="#cb17-59" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> query_result_data.<span class="fu">get_entity_id_size</span>():</span>
-<span id="cb17-60"><a href="#cb17-60" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_id <span class="op">=</span> query_result_data.<span class="fu">get_entity_id</span>(i)</span>
-<span id="cb17-61"><a href="#cb17-61" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_state <span class="op">=</span> query_result_data.<span class="fu">get_entity_state</span>(i)</span>
-<span id="cb17-62"><a href="#cb17-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-63"><a href="#cb17-63" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Remove the entity from our original list.</span></span>
-<span id="cb17-64"><a href="#cb17-64" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> org_entities.<span class="fu">has</span>(entity_id):</span>
-<span id="cb17-65"><a href="#cb17-65" aria-hidden="true" tabindex="-1"></a>                org_entities.<span class="fu">erase</span>(entity_id)</span>
-<span id="cb17-66"><a href="#cb17-66" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-67"><a href="#cb17-67" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> entity_state <span class="op">==</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_STOPPED:</span>
-<span id="cb17-68"><a href="#cb17-68" aria-hidden="true" tabindex="-1"></a>                <span class="co"># We should only get this when doing an update,</span></span>
-<span id="cb17-69"><a href="#cb17-69" aria-hidden="true" tabindex="-1"></a>                <span class="co"># and we&#39;ll remove our marker in that case.</span></span>
-<span id="cb17-70"><a href="#cb17-70" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entities.<span class="fu">has</span>(entity_id):</span>
-<span id="cb17-71"><a href="#cb17-71" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">var</span> entity_tracker : OpenXRMarkerTracker <span class="op">=</span> entities[entity_id]</span>
-<span id="cb17-72"><a href="#cb17-72" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.spatial_tracking_state <span class="op">=</span> entity_state</span>
-<span id="cb17-73"><a href="#cb17-73" aria-hidden="true" tabindex="-1"></a>                    XRServer.<span class="fu">remove_tracker</span>(entity_tracker)</span>
-<span id="cb17-74"><a href="#cb17-74" aria-hidden="true" tabindex="-1"></a>                    entities.<span class="fu">erase</span>(entity_id)</span>
-<span id="cb17-75"><a href="#cb17-75" aria-hidden="true" tabindex="-1"></a>            <span class="cf">else</span>:</span>
-<span id="cb17-76"><a href="#cb17-76" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> entity_tracker : OpenXRMarkerTracker</span>
-<span id="cb17-77"><a href="#cb17-77" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> register_with_xr_server : bool <span class="op">=</span> <span class="va">false</span></span>
-<span id="cb17-78"><a href="#cb17-78" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entities.<span class="fu">has</span>(entity_id):</span>
-<span id="cb17-79"><a href="#cb17-79" aria-hidden="true" tabindex="-1"></a>                    entity_tracker <span class="op">=</span> entities[entity_id]</span>
-<span id="cb17-80"><a href="#cb17-80" aria-hidden="true" tabindex="-1"></a>                <span class="cf">else</span>:</span>
-<span id="cb17-81"><a href="#cb17-81" aria-hidden="true" tabindex="-1"></a>                    entity_tracker <span class="op">=</span> OpenXRMarkerTracker.<span class="fu">new</span>()</span>
-<span id="cb17-82"><a href="#cb17-82" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.entity <span class="op">=</span> OpenXRSpatialEntityExtension.<span class="fu">make_spatial_entity</span>(spatial_context, entity_id)</span>
-<span id="cb17-83"><a href="#cb17-83" aria-hidden="true" tabindex="-1"></a>                    entities[entity_id] <span class="op">=</span> entity_tracker</span>
-<span id="cb17-84"><a href="#cb17-84" aria-hidden="true" tabindex="-1"></a>                    register_with_xr_server <span class="op">=</span> <span class="va">true</span></span>
-<span id="cb17-85"><a href="#cb17-85" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-86"><a href="#cb17-86" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Copy the state.</span></span>
-<span id="cb17-87"><a href="#cb17-87" aria-hidden="true" tabindex="-1"></a>                entity_tracker.spatial_tracking_state <span class="op">=</span> entity_state</span>
-<span id="cb17-88"><a href="#cb17-88" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-89"><a href="#cb17-89" aria-hidden="true" tabindex="-1"></a>                <span class="co"># If we&#39;re tracking, we should query the rest of our components.</span></span>
-<span id="cb17-90"><a href="#cb17-90" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entity_state <span class="op">==</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_TRACKING:</span>
-<span id="cb17-91"><a href="#cb17-91" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">var</span> center_pose : Transform3D <span class="op">=</span> bounded2d_list.<span class="fu">get_center_pose</span>(i)</span>
-<span id="cb17-92"><a href="#cb17-92" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.<span class="fu">set_pose</span>(<span class="st">&quot;default&quot;</span>, center_pose, <span class="fu">Vector3</span>(), <span class="fu">Vector3</span>(), XRPose.XR_TRACKING_CONFIDENCE_HIGH)</span>
-<span id="cb17-93"><a href="#cb17-93" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-94"><a href="#cb17-94" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.bounds_size <span class="op">=</span> bounded2d_list.<span class="fu">get_size</span>(i)</span>
+<span id="cb17-32"><a href="#cb17-32" aria-hidden="true" tabindex="-1"></a>    <span class="co"># clean up our discovery result.</span></span>
+<span id="cb17-33"><a href="#cb17-33" aria-hidden="true" tabindex="-1"></a>    discovery_result <span class="op">=</span> <span class="va">null</span></span>
+<span id="cb17-34"><a href="#cb17-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-35"><a href="#cb17-35" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_process_snapshot</span>(p_snapshot, bool p_is_discovery):</span>
+<span id="cb17-36"><a href="#cb17-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> result_data : Array</span>
+<span id="cb17-37"><a href="#cb17-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-38"><a href="#cb17-38" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Make a copy of the entities we&#39;ve currently found.</span></span>
+<span id="cb17-39"><a href="#cb17-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> org_entities : PackedInt64Array</span>
+<span id="cb17-40"><a href="#cb17-40" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> p_is_discovery:</span>
+<span id="cb17-41"><a href="#cb17-41" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Only on discovery will we check if we have untracked entities to clean up.</span></span>
+<span id="cb17-42"><a href="#cb17-42" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> entity_id <span class="kw">in</span> entities:</span>
+<span id="cb17-43"><a href="#cb17-43" aria-hidden="true" tabindex="-1"></a>            org_entities.<span class="fu">push_back</span>(entity_id)</span>
+<span id="cb17-44"><a href="#cb17-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-45"><a href="#cb17-45" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Always include our query result data.</span></span>
+<span id="cb17-46"><a href="#cb17-46" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> query_result_data : OpenXRSpatialQueryResultData <span class="op">=</span> OpenXRSpatialQueryResultData.<span class="fu">new</span>()</span>
+<span id="cb17-47"><a href="#cb17-47" aria-hidden="true" tabindex="-1"></a>    result_data.<span class="fu">push_back</span>(query_result_data)</span>
+<span id="cb17-48"><a href="#cb17-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-49"><a href="#cb17-49" aria-hidden="true" tabindex="-1"></a>    <span class="co"># And our marker component data.</span></span>
+<span id="cb17-50"><a href="#cb17-50" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> marker_list : OpenXRSpatialComponentMarkerList</span>
+<span id="cb17-51"><a href="#cb17-51" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> p_is_discovery:</span>
+<span id="cb17-52"><a href="#cb17-52" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Only on discovery do we check our marker data</span></span>
+<span id="cb17-53"><a href="#cb17-53" aria-hidden="true" tabindex="-1"></a>        marker_list <span class="op">=</span> OpenXRSpatialComponentMarkerList.<span class="fu">new</span>()</span>
+<span id="cb17-54"><a href="#cb17-54" aria-hidden="true" tabindex="-1"></a>        result_data.<span class="fu">push_back</span>(marker_list)</span>
+<span id="cb17-55"><a href="#cb17-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-56"><a href="#cb17-56" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Add our bounded 2D component data.</span></span>
+<span id="cb17-57"><a href="#cb17-57" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> bounded2d_list : OpenXRSpatialComponentBounded2DList <span class="op">=</span> OpenXRSpatialComponentBounded2DList.<span class="fu">new</span>()</span>
+<span id="cb17-58"><a href="#cb17-58" aria-hidden="true" tabindex="-1"></a>    result_data.<span class="fu">push_back</span>(bounded2d_list)</span>
+<span id="cb17-59"><a href="#cb17-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-60"><a href="#cb17-60" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> OpenXRSpatialEntityExtension.<span class="fu">query_snapshot</span>(p_snapshot, result_data):</span>
+<span id="cb17-61"><a href="#cb17-61" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> query_result_data.<span class="fu">get_get_capacity</span>():</span>
+<span id="cb17-62"><a href="#cb17-62" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_id <span class="op">=</span> query_result_data.<span class="fu">get_entity_id</span>(i)</span>
+<span id="cb17-63"><a href="#cb17-63" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_state <span class="op">=</span> query_result_data.<span class="fu">get_entity_state</span>(i)</span>
+<span id="cb17-64"><a href="#cb17-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-65"><a href="#cb17-65" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Remove the entity from our original list.</span></span>
+<span id="cb17-66"><a href="#cb17-66" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> org_entities.<span class="fu">has</span>(entity_id):</span>
+<span id="cb17-67"><a href="#cb17-67" aria-hidden="true" tabindex="-1"></a>                org_entities.<span class="fu">erase</span>(entity_id)</span>
+<span id="cb17-68"><a href="#cb17-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-69"><a href="#cb17-69" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> entity_state <span class="op">==</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_STOPPED:</span>
+<span id="cb17-70"><a href="#cb17-70" aria-hidden="true" tabindex="-1"></a>                <span class="co"># We should only get this when doing an update,</span></span>
+<span id="cb17-71"><a href="#cb17-71" aria-hidden="true" tabindex="-1"></a>                <span class="co"># and we&#39;ll remove our marker in that case.</span></span>
+<span id="cb17-72"><a href="#cb17-72" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entities.<span class="fu">has</span>(entity_id):</span>
+<span id="cb17-73"><a href="#cb17-73" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">var</span> entity_tracker : OpenXRMarkerTracker <span class="op">=</span> entities[entity_id]</span>
+<span id="cb17-74"><a href="#cb17-74" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.spatial_tracking_state <span class="op">=</span> entity_state</span>
+<span id="cb17-75"><a href="#cb17-75" aria-hidden="true" tabindex="-1"></a>                    XRServer.<span class="fu">remove_tracker</span>(entity_tracker)</span>
+<span id="cb17-76"><a href="#cb17-76" aria-hidden="true" tabindex="-1"></a>                    entities.<span class="fu">erase</span>(entity_id)</span>
+<span id="cb17-77"><a href="#cb17-77" aria-hidden="true" tabindex="-1"></a>            <span class="cf">else</span>:</span>
+<span id="cb17-78"><a href="#cb17-78" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> entity_tracker : OpenXRMarkerTracker</span>
+<span id="cb17-79"><a href="#cb17-79" aria-hidden="true" tabindex="-1"></a>                <span class="kw">var</span> register_with_xr_server : bool <span class="op">=</span> <span class="va">false</span></span>
+<span id="cb17-80"><a href="#cb17-80" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entities.<span class="fu">has</span>(entity_id):</span>
+<span id="cb17-81"><a href="#cb17-81" aria-hidden="true" tabindex="-1"></a>                    entity_tracker <span class="op">=</span> entities[entity_id]</span>
+<span id="cb17-82"><a href="#cb17-82" aria-hidden="true" tabindex="-1"></a>                <span class="cf">else</span>:</span>
+<span id="cb17-83"><a href="#cb17-83" aria-hidden="true" tabindex="-1"></a>                    entity_tracker <span class="op">=</span> OpenXRMarkerTracker.<span class="fu">new</span>()</span>
+<span id="cb17-84"><a href="#cb17-84" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.entity <span class="op">=</span> OpenXRSpatialEntityExtension.<span class="fu">make_spatial_entity</span>(spatial_context, entity_id)</span>
+<span id="cb17-85"><a href="#cb17-85" aria-hidden="true" tabindex="-1"></a>                    entities[entity_id] <span class="op">=</span> entity_tracker</span>
+<span id="cb17-86"><a href="#cb17-86" aria-hidden="true" tabindex="-1"></a>                    register_with_xr_server <span class="op">=</span> <span class="va">true</span></span>
+<span id="cb17-87"><a href="#cb17-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-88"><a href="#cb17-88" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Copy the state.</span></span>
+<span id="cb17-89"><a href="#cb17-89" aria-hidden="true" tabindex="-1"></a>                entity_tracker.spatial_tracking_state <span class="op">=</span> entity_state</span>
+<span id="cb17-90"><a href="#cb17-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-91"><a href="#cb17-91" aria-hidden="true" tabindex="-1"></a>                <span class="co"># If we&#39;re tracking, we should query the rest of our components.</span></span>
+<span id="cb17-92"><a href="#cb17-92" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> entity_state <span class="op">==</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_TRACKING:</span>
+<span id="cb17-93"><a href="#cb17-93" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">var</span> center_pose : Transform3D <span class="op">=</span> bounded2d_list.<span class="fu">get_center_pose</span>(i)</span>
+<span id="cb17-94"><a href="#cb17-94" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.<span class="fu">set_pose</span>(<span class="st">&quot;default&quot;</span>, center_pose, <span class="fu">Vector3</span>(), <span class="fu">Vector3</span>(), XRPose.XR_TRACKING_CONFIDENCE_HIGH)</span>
 <span id="cb17-95"><a href="#cb17-95" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-96"><a href="#cb17-96" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> p_is_discovery:</span>
-<span id="cb17-97"><a href="#cb17-97" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.marker_type <span class="op">=</span> marker_list.<span class="fu">get_marker_type</span>(i)</span>
-<span id="cb17-98"><a href="#cb17-98" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.marker_id <span class="op">=</span> marker_list.<span class="fu">get_marker_id</span>(i)</span>
-<span id="cb17-99"><a href="#cb17-99" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.marker_data <span class="op">=</span> marker_list.<span class="fu">get_marker_data</span>(p_snapshot, i)</span>
-<span id="cb17-100"><a href="#cb17-100" aria-hidden="true" tabindex="-1"></a>                <span class="cf">else</span>:</span>
-<span id="cb17-101"><a href="#cb17-101" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.<span class="fu">invalidate_pose</span>(<span class="st">&quot;default&quot;</span>)</span>
-<span id="cb17-102"><a href="#cb17-102" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-103"><a href="#cb17-103" aria-hidden="true" tabindex="-1"></a>                <span class="co"># We don&#39;t register our tracker until after we&#39;ve set our initial data.</span></span>
-<span id="cb17-104"><a href="#cb17-104" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> register_with_xr_server:</span>
-<span id="cb17-105"><a href="#cb17-105" aria-hidden="true" tabindex="-1"></a>                    XRServer.<span class="fu">add_tracker</span>(entity_tracker)</span>
-<span id="cb17-106"><a href="#cb17-106" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-107"><a href="#cb17-107" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> p_is_discovery:</span>
-<span id="cb17-108"><a href="#cb17-108" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Any entities we&#39;ve got left over, we can remove.</span></span>
-<span id="cb17-109"><a href="#cb17-109" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> entity_id <span class="kw">in</span> org_entities:</span>
-<span id="cb17-110"><a href="#cb17-110" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_tracker : OpenXRMarkerTracker <span class="op">=</span> entities[entity_id]</span>
-<span id="cb17-111"><a href="#cb17-111" aria-hidden="true" tabindex="-1"></a>            entity_tracker.spatial_tracking_state <span class="op">=</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_STOPPED</span>
-<span id="cb17-112"><a href="#cb17-112" aria-hidden="true" tabindex="-1"></a>            XRServer.<span class="fu">remove_tracker</span>(entity_tracker)</span>
-<span id="cb17-113"><a href="#cb17-113" aria-hidden="true" tabindex="-1"></a>            entities.<span class="fu">erase</span>(entity_id)</span></code></pre></div>
+<span id="cb17-96"><a href="#cb17-96" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.bounds_size <span class="op">=</span> bounded2d_list.<span class="fu">get_size</span>(i)</span>
+<span id="cb17-97"><a href="#cb17-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-98"><a href="#cb17-98" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> p_is_discovery:</span>
+<span id="cb17-99"><a href="#cb17-99" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.marker_type <span class="op">=</span> marker_list.<span class="fu">get_marker_type</span>(i)</span>
+<span id="cb17-100"><a href="#cb17-100" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.marker_id <span class="op">=</span> marker_list.<span class="fu">get_marker_id</span>(i)</span>
+<span id="cb17-101"><a href="#cb17-101" aria-hidden="true" tabindex="-1"></a>                        entity_tracker.marker_data <span class="op">=</span> marker_list.<span class="fu">get_marker_data</span>(p_snapshot, i)</span>
+<span id="cb17-102"><a href="#cb17-102" aria-hidden="true" tabindex="-1"></a>                <span class="cf">else</span>:</span>
+<span id="cb17-103"><a href="#cb17-103" aria-hidden="true" tabindex="-1"></a>                    entity_tracker.<span class="fu">invalidate_pose</span>(<span class="st">&quot;default&quot;</span>)</span>
+<span id="cb17-104"><a href="#cb17-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-105"><a href="#cb17-105" aria-hidden="true" tabindex="-1"></a>                <span class="co"># We don&#39;t register our tracker until after we&#39;ve set our initial data.</span></span>
+<span id="cb17-106"><a href="#cb17-106" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> register_with_xr_server:</span>
+<span id="cb17-107"><a href="#cb17-107" aria-hidden="true" tabindex="-1"></a>                    XRServer.<span class="fu">add_tracker</span>(entity_tracker)</span>
+<span id="cb17-108"><a href="#cb17-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-109"><a href="#cb17-109" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> p_is_discovery:</span>
+<span id="cb17-110"><a href="#cb17-110" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Any entities we&#39;ve got left over, we can remove.</span></span>
+<span id="cb17-111"><a href="#cb17-111" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> entity_id <span class="kw">in</span> org_entities:</span>
+<span id="cb17-112"><a href="#cb17-112" aria-hidden="true" tabindex="-1"></a>            <span class="kw">var</span> entity_tracker : OpenXRMarkerTracker <span class="op">=</span> entities[entity_id]</span>
+<span id="cb17-113"><a href="#cb17-113" aria-hidden="true" tabindex="-1"></a>            entity_tracker.spatial_tracking_state <span class="op">=</span> OpenXRSpatialEntityTracker.ENTITY_TRACKING_STATE_STOPPED</span>
+<span id="cb17-114"><a href="#cb17-114" aria-hidden="true" tabindex="-1"></a>            XRServer.<span class="fu">remove_tracker</span>(entity_tracker)</span>
+<span id="cb17-115"><a href="#cb17-115" aria-hidden="true" tabindex="-1"></a>            entities.<span class="fu">erase</span>(entity_id)</span></code></pre></div>
 <p>And we add our update functionality:</p>
 <div class="sourceCode" id="cb18"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>...</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>

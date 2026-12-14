@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reducing stutter from shader (pipeline) compilations — Godot 4.7 docs (MD)</title>
+<title>Reducing stutter from shader (pipeline) compilations — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -18,10 +18,13 @@
 </aside>
 <main id="content">
 <h1 id="reducing-stutter-from-shader-pipeline-compilations">Reducing stutter from shader (pipeline) compilations</h1>
-<blockquote>
-<p><strong>Warning:</strong> This page only applies to the Forward+ and Mobile renderers, not Compatibility. Ubershaders and pipeline precompilation rely on functionality only available in modern low-level graphics APIs (Vulkan, Direct3D 12, Metal). The Compatibility renderer uses OpenGL 3.3, OpenGL ES 3.0, or WebGL 2.0 depending on the platform. These versions lack the functionality to effectively implement ubershaders and pipeline precompilation.</p>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>This page only applies to the Forward+ and Mobile renderers, not Compatibility. Ubershaders and pipeline precompilation rely on functionality only available in modern low-level graphics APIs (Vulkan, Direct3D 12, Metal). The Compatibility renderer uses OpenGL 3.3, OpenGL ES 3.0, or WebGL 2.0 depending on the platform. These versions lack the functionality to effectively implement ubershaders and pipeline precompilation.</p>
 <p>To avoid shader stutters in Compatibility, you need to use the legacy approach of preloading materials, shaders, and particles by displaying them for at least one frame in the view frustum when the level is loading.</p>
-</blockquote>
+</div>
 <p>Pipeline compilation, also commonly known as shader compilation, is an expensive operation required by the engine to be able to draw any kind of content with the GPU.</p>
 <p><em>Image: Flowchart showing the entire compilation process for a shader: VisualShader and Standard Material to Godot Shading Language to GLSL to Intermediate Format (SPIR-V) to Pipeline. Shader Compilation is the GLSL to Intermediate Format step. Pipeline Compilation is the Intermediate Format to Pipeline step.</em></p>
 <p>Shaders and materials in Godot go through several steps before they can be run by the GPU.</p>
@@ -39,9 +42,12 @@
 <p>The Godot debugger offers monitors for tracking the amount of pipelines created by the game and the step that triggered their compilation. You can keep an eye on these monitors as the game runs to identify potential sources of shader stutters without having to wipe your driver cache every time you wish to test. Sudden increases of these values outside of loading screens can show up as hitches during gameplay the first time someone plays the game on their system. <strong>It is recommended you take a look at these monitors to identify possible sources of stutter for your players</strong>, as you might be unable to experience them yourself without deleting your driver cache or testing on a weaker system.</p>
 <p><em>Image: Screenshot of the Godot pipeline compilations monitor</em></p>
 <p>Pipeline compilations of one of the demo projects.</p>
-<blockquote>
-<p><strong>Note:</strong> We can see the pipelines compiled during gameplay and verify which steps could possibly cause stuttters. Note that these values will only increase and never go down, as deleted pipelines are not tracked by these monitors and pipelines may be erased and recreated during gameplay.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>We can see the pipelines compiled during gameplay and verify which steps could possibly cause stutters. Note that these values will only increase and never go down, as deleted pipelines are not tracked by these monitors and pipelines may be erased and recreated during gameplay.</p>
+</div>
 <ul>
 <li><strong>Canvas</strong>: Compiled when drawing a 2D node. The engine does not currently feature precompilation for 2D elements and stutters will show up when the 2D node is drawn for the first time.</li>
 <li><strong>Mesh</strong>: Compiled as part of loading a 3D mesh and identifying what pipelines can be precompiled from its properties. These can lead to stutters if a mesh is loaded during gameplay, but they can be mitigated if the mesh is loaded by using a background thread. <strong>Modifiers that are part of nodes such as material overrides can't be compiled on this step</strong>.</li>
@@ -56,7 +62,7 @@
 <ul>
 <li><strong>MSAA Level</strong>: Enabled when the level of 3D MSAA is changed on the project settings. Unfortunately, different MSAA levels being used on different viewports will lead to stutters as the engine only keeps track of one level at a time to perform precompilation.</li>
 <li><strong>Reflection Probes</strong>: Enabled when a ReflectionProbe node is placed on the scene.</li>
-<li><strong>Separate Specular</strong>: Enabled when using effects like sub-surface scattering or a compositor effect that relies on sampling the specularity directly off the screen.</li>
+<li><strong>Separate Specular</strong>: Enabled when using effects like subsurface scattering or a compositor effect that relies on sampling the specularity directly from the screen.</li>
 <li><strong>Motion Vectors</strong>: Enabled when using effects such as TAA, FSR2 or a compositor effect that requires motion vectors (such as motion blur).</li>
 <li><strong>Normal and Roughness</strong>: Enabled when using SDFGI, VoxelGI, screen-space reflections, SSAO, SSIL, or using the <code>normal_roughness_buffer</code> in a custom shader or <code>class_CompositorEffect</code>.</li>
 <li><strong>Lightmaps</strong>: Enabled when a LightmapGI node is placed on the scene and a node uses a baked lightmap.</li>
@@ -77,10 +83,13 @@
 <p>For example, if the player character is able to cause some sort of explosion, you can attach the effect as a child of the player as an invisible node. Make sure to disable the script attached to the hidden node or to hide any other nodes that could cause issues, which can be done by enabling <strong>Editable Children</strong> on the node.</p>
 <h2 id="shader-baker">Shader baker</h2>
 <p>Since Godot 4.5, you can choose to bake shaders on export to improve initial startup time. This will generally not resolve existing stutters, but it will reduce the time it takes to load the game for the first time. This is especially the case when using Direct3D 12 or Metal, which have significantly slower initial shader compilation times than Vulkan due to the conversion step required. Godot's own shaders use GLSL and SPIR-V, but Direct3D 12 and Metal use different formats.</p>
-<blockquote>
-<p><strong>Note:</strong> The shader baker can only bake the source into the intermediate format (SPIR-V for Vulkan, DXIL for Direct3D 12, MIL for Metal). It cannot bake the intermediate format into the final pipeline, as this is dependent on the GPU driver and the hardware.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The shader baker can only bake the source into the intermediate format (SPIR-V for Vulkan, DXIL for Direct3D 12, MIL for Metal). It cannot bake the intermediate format into the final pipeline, as this is dependent on the GPU driver and the hardware.</p>
 <p>The shader baker is not a replacement for pipeline precompilation, but it aims to complement it.</p>
-</blockquote>
+</div>
 <p>When enabled, the shader baker will bundle compiled shader code into the PCK, which results in the shader compilation step being skipped entirely. The downside is that exporting will take slightly longer. The PCK file will be larger by a few megabytes.</p>
 <p>The shader baker is disabled by default, but you can enable it in each export preset in the Export dialog by ticking the <code>Shader Baker &gt; Enabled</code> export option.</p>
 <p>Note that shader baking will only be able to export shaders for drivers supported by the platform the editor is currently running on:</p>
@@ -91,11 +100,14 @@
 <li>The editor running on Android can export shaders for Vulkan only.</li>
 </ul>
 <p>The shader baker will only export shaders that match the <code>rendering/rendering_device/driver</code> project setting for the target platform.</p>
-<blockquote>
-<p><strong>Note:</strong> The shader baker is only supported for the Forward+ and Mobile renderers. It will have no effect if the project uses the Compatibility renderer, or for users who make use of the Compatibility fallback due to their hardware not supporting the Forward+ or Mobile renderer.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The shader baker is only supported for the Forward+ and Mobile renderers. It will have no effect if the project uses the Compatibility renderer, or for users who make use of the Compatibility fallback due to their hardware not supporting the Forward+ or Mobile renderer.</p>
 <p>This also means the shader baker is not supported on the web platform, as the web platform only supports the Compatibility renderer.</p>
 <p>Additionally, the shader baker is not supported when exporting a project using the <code>--headless</code> ref, as Godot cannot access the GPU when running in headless mode.</p>
-</blockquote>
+</div>
 
 </main>
 <script>window.SITE_ROOT = "../../../";</script>

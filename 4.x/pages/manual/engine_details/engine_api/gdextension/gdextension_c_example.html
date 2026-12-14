@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GDExtension C example — Godot 4.7 docs (MD)</title>
+<title>GDExtension C example — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -43,9 +43,12 @@
 <p>To get this JSON file, just call the Godot executable:</p>
 <pre class="none"><code>godot --dump-extension-api</code></pre>
 <p>The resulting <code>extension_api.json</code> file will be created in the current folder. You can copy this file to the example folder to have it handy.</p>
-<blockquote>
-<p><strong>Note:</strong> This extension is targeting Godot 4.2, but it should work on later versions as well. If you want to target a different minimal version, make sure to get the header and the JSON from the version Godot version you are targeting.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This extension is targeting Godot 4.2, but it should work on later versions as well. If you want to target a different minimal version, make sure to get the header and the JSON from the version Godot version you are targeting.</p>
+</div>
 <h2 id="buildsystem">Buildsystem</h2>
 <p>Using a buildsystem makes our life a lot easier when dealing with C code. For the sake of convenience, we'll use SCons since it's the same as what Godot itself uses.</p>
 <p>The following <code>SConstruct</code> file is a simple one that will build your extension to the current platform that you are using, be it Linux, macOS, or Windows. This will be a non-optimized build for debugging purposes. It also assumes a 64-bit build, which is relevant for some parts of the example code. Making other build types and cross-compilation is out of the scope of this tutorial. Save this file to the root folder.</p>
@@ -240,10 +243,13 @@
 <p>Then we get the function that creates a StringName from a C string, exactly what we mentioned before as a needed function. We store that in our <code>constructors</code> struct.</p>
 <p>Next, we use the <code>variant_get_ptr_destructor()</code> function we just got to query for the destructor for StringName, using the enum value from <code>gdextension_interface.h</code> API as a parameter. We could get destructors for other types in a similar manner, but we'll limit ourselves to what is needed for the example.</p>
 <p>Lastly, we get the <code>classdb_register_extension_class2()</code> function, which we'll need in order to register our custom class.</p>
-<blockquote>
-<p><strong>Note:</strong> You may wonder why the <code>2</code> is there in the function name. This means it's the second version of this function. The old version is kept to ensure backwards compatibility with older extensions, but since we have the second version available, it's best to use the new one, because we don't intend to support older Godot versions in this example.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>You may wonder why the <code>2</code> is there in the function name. This means it's the second version of this function. The old version is kept to ensure backwards compatibility with older extensions, but since we have the second version available, it's best to use the new one, because we don't intend to support older Godot versions in this example.</p>
 <p>The <code>gdextension_interface.h</code> header documents in which Godot version each function was introduced.</p>
-</blockquote>
+</div>
 <p>We also define the <code>class_library</code> variable here, which will be set during initialization.</p>
 <p>Speaking of initialization, now we have to change the <code>init.c</code> file in order to fill the things we just added:</p>
 <div class="sourceCode" id="cb12"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>GDExtensionBool GDE_EXPORT gdexample_library_init<span class="op">(</span>GDExtensionInterfaceGetProcAddress p_get_proc_address<span class="op">,</span> GDExtensionClassLibraryPtr p_library<span class="op">,</span> GDExtensionInitialization <span class="op">*</span>r_initialization<span class="op">)</span></span>
@@ -831,9 +837,12 @@ windows.debug = &quot;res://bin/libgdexample.dll&quot;</code></pre>
 <p>Both functions are very similar. First, they create a <code>StringName</code> with the method name. This is created in the stack since we don't need to keep it after the function ends. Then they create local variables to hold the <code>call_func</code> and <code>ptrcall_func</code>, pointing to the helper functions we defined earlier.</p>
 <p>In the next step they diverge a bit. The first one creates a property for the return value, which has an empty name since it's not needed. The other creates an array of properties for the arguments, which in this case has a single element. This one also has an array of metadata, which can be used if there's something special about the argument (e.g. if an <code>int</code> value is 32 bits long instead of the default of 64 bits).</p>
 <p>Afterwards, they create the <code>GDExtensionClassMethodInfo</code> with the required fields for each case. Then they make a <code>StringName</code> for the class name, in order to associate the method with the class. Next, they call the API function to actually bind this method to the class. Finally, we destruct the objects we created since they aren't needed anymore.</p>
-<blockquote>
-<p><strong>Note:</strong> The bind helpers here use the call helpers we created earlier, so do note that those call helpers only accept the Godot <code>FLOAT</code> type (which is equivalent to <code>double</code> in C). If you intend to use this for other types, you would need to check the type of the arguments and return type and select an appropriate function callback. This is avoided here only to keep the example from becoming even longer.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The bind helpers here use the call helpers we created earlier, so do note that those call helpers only accept the Godot <code>FLOAT</code> type (which is equivalent to <code>double</code> in C). If you intend to use this for other types, you would need to check the type of the arguments and return type and select an appropriate function callback. This is avoided here only to keep the example from becoming even longer.</p>
+</div>
 <p>Now that we have the means to bind methods, we can actually do so in our custom class. Go to the <code>gdexample.c</code> file and fill up the <code>gdexample_class_bind_methods()</code> function:</p>
 <div class="sourceCode" id="cb37"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> gdexample_class_bind_methods<span class="op">()</span></span>
 <span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
@@ -1126,7 +1135,7 @@ void load_api(GDExtensionInterfaceGetProcAddress p_get_proc_address)
 <span id="cb58-23"><a href="#cb58-23" aria-hidden="true" tabindex="-1"></a>    api<span class="op">.</span>object_method_bind_ptrcall<span class="op">(</span>methods<span class="op">.</span>node2d_set_position<span class="op">,</span> self<span class="op">-&gt;</span>object<span class="op">,</span> args2<span class="op">,</span> NULL<span class="op">);</span></span>
 <span id="cb58-24"><a href="#cb58-24" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>After updating the time passed scaled by the <code>speed</code> property, it creates <code>x</code> and <code>y</code> values based on that, also modulated by the <code>amplitude</code> property. This is what will give the pattern effect. The <code>math.h</code> header is needed for the <code>sin()</code> and <code>cos()</code> functions used here.</p>
-<p>Then it sets up an array of arguments to construct a <code>Vector2</code>, followed by calling the constructor. It sets up another array of arguments and use it to call the <code>set_position()</code> method via the bind we acquired previously.</p>
+<p>Then it sets up an array of arguments to construct a <code>Vector2</code>, followed by calling the constructor. It sets up another array of arguments and uses it to call the <code>set_position()</code> method via the bind we obtained previously.</p>
 <p>Since nothing here allocates any memory, there's not a need to cleanup.</p>
 <p>Now we can build the extension again and reopen Godot. Even in the editor you'll see the custom sprite moving.</p>
 <p>Try changing the <strong>Speed</strong> and <strong>Amplitude</strong> properties and see how the sprite react.</p>

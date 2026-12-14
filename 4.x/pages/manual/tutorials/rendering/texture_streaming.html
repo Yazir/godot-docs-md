@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texture streaming — Godot 4.8 docs (MD)</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<aside id="sidebar">
+  <div id="side-head">
+    <a id="home" href="../../../index.html">godot-docs-md</a>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
+    <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="tree" aria-label="Table of contents"></nav>
+</aside>
+<main id="content">
+<h1 id="texture-streaming">Texture streaming</h1>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>Texture streaming is <strong>experimental</strong>. Its project settings, import options, and API may change in future Godot releases.</p>
+</div>
+<p>Texture streaming lets Godot keep only the mipmap levels a texture actually needs in VRAM, and load or unload the remaining ones while the game runs. A 4096×4096 albedo texture that only ever covers a few dozen pixels on screen does not need its full-resolution mipmap resident, and a texture that is not visible at all does not need much of anything.</p>
+<p>This makes it possible to use high-resolution textures without the VRAM cost of having them all loaded.</p>
+<p>Streaming is most useful for projects that are VRAM-bound: large 3D scenes with many unique high-resolution materials. Projects that already fit in VRAM will not gain anything from it and should leave it disabled.</p>
+<p><em>Image: The same scene with texture streaming forced to max quality and to an aggressive Min LOD</em></p>
+<p>The same scene with texture streaming forced to max quality (left) and an aggressive Min LOD (right), with the <code>video/streaming_texture_mem_used</code> monitor showing the difference in VRAM usage.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Texture streaming only works for textures used in <strong>3D rendering</strong>, and requires the <strong>Forward+</strong> or <strong>Mobile</strong> renderer. It has no effect with the <strong>Compatibility</strong> renderer, which prints a warning at startup when streaming is enabled.</p>
+<p>Textures used only in 2D or in the UI produce no streaming feedback and would remain at their lowest allowed quality. Keep using the regular Texture2D importer for those.</p>
+</div>
+<h2 id="how-it-works">How it works</h2>
+<p>Streaming is driven by <em>feedback from the rendering itself</em>, rather than by distance heuristics or manually authored LOD levels:</p>
+<ol type="1">
+<li>While rendering, the fragment shader computes the mipmap level that the material's textures would need. Each material using streamed textures writes the highest quality level it needs into a feedback buffer.</li>
+<li>The feedback buffer is read back periodically and processed. The requested level is clamped to the allowed LOD range. If a memory budget is set, the level is adjusted so all streamed textures fit inside that budget.</li>
+<li>Textures that were not requested for a while slowly decay towards lower quality, so memory is reclaimed from things that went off-screen.</li>
+<li>Whenever a texture's target level differs from the level currently in VRAM, a reload is queued on an I/O thread, which reads the required mipmaps from the imported <code>.stex</code> file and replaces the texture. The number of these operations per second can be throttled via settings.</li>
+</ol>
+<p>Because feedback is gathered per material, all streamed textures used by one material share the same decision. This works well for the usual case where a material's albedo, normal, and roughness maps have the same UV scale.</p>
+<h2 id="lod-levels">LOD levels</h2>
+<p>Everything in the streaming system is expressed in mipmap levels, where <strong>0 is the full-resolution image</strong> and each level above that halves the resolution. For example, for a 4096x4096 texture:</p>
+<table>
+<thead>
+<tr>
+<th>LOD level</th>
+<th>Size of a 4096² texture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>4096×4096</td>
+</tr>
+<tr>
+<td>1</td>
+<td>2048×2048</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1024×1024</td>
+</tr>
+<tr>
+<td>3</td>
+<td>512×512</td>
+</tr>
+<tr>
+<td>4</td>
+<td>256×256</td>
+</tr>
+<tr>
+<td>…</td>
+<td>…</td>
+</tr>
+<tr>
+<td>13</td>
+<td>1×1 (lowest supported)</td>
+</tr>
+</tbody>
+</table>
+<p>Two limits control the range a texture may use:</p>
+<ul>
+<li><strong>Min LOD</strong> is the <em>best</em> quality a texture is allowed to reach. <code>0</code> allows full resolution. Raising it caps the resolution of every streamed texture, which is a cheap way to offer a "texture quality" option on lower-end hardware.</li>
+<li><strong>Max LOD</strong> is the <em>worst</em> quality a texture may fall back to, and also the level a texture is first loaded at. For example, with a max LOD level of <code>3</code>, a 4096x4096 texture never drops below 512×512.</li>
+</ul>
+<p>The values are always clamped so that <code>Min LOD &lt;= Max LOD</code>.</p>
+<p>The gap between <strong>Min LOD</strong> and <strong>Max LOD</strong> should be kept as small as memory allows: textures start at <strong>Max LOD</strong> and decay back towards it, so the wider the gap, the more levels a texture climbs through and the more noticeable the sharpening becomes. A gap just big enough for your textures to fit keeps transitions short and subtle.</p>
+<p>Setting <strong>Min LOD</strong> and <strong>Max LOD</strong> to the same value pins every streamed texture to that level: quality stays constant and no streaming transitions occur, while the sharper mipmap levels are never loaded. This can be used to implement a "texture quality" setting.</p>
+<p>Generally, the <strong>Min LOD</strong> and <strong>Max LOD</strong> are configured globally for all textures. However, these can also be overridden on a per-texture basis. Some textures may require a <strong>Max LOD</strong> setting that prevents it from losing important detail like alpha channels used for alpha scissors, or other fine details like an atlas.</p>
+<h2 id="enabling-streaming">Enabling streaming</h2>
+<p>Streaming has two requirements: it has to be enabled in the project settings, and textures have to be imported into a streamable format.</p>
+<ol type="1">
+<li>Enable ref in the Project Settings (advanced settings must be turned on to see it). This setting requires a restart to take effect.</li>
+<li>Import the textures you want to stream with the <strong>Texture2D Streamed</strong> importer, as described below.</li>
+</ol>
+<p>Textures that are not imported as streamed textures behave as before: they stay in VRAM. Streaming can be adopted gradually, starting with the largest textures in the project.</p>
+<h2 id="importing-streamed-textures">Importing streamed textures</h2>
+<p>Select one or more images in the <code>FileSystem</code> dock, open the <code>Import</code> dock, and set <strong>Importer</strong> to <strong>Texture2D Streamed</strong>, then click <code>Reimport</code>. The images are imported to Godot's <code>.stex</code> format, which stores each mipmap level so that individual levels can be read on demand, and loading them produces a <code>class_StreamedTexture2D</code> instead of a <code>class_CompressedTexture2D</code>.</p>
+<p><em>Image: Import options shown after setting the importer to Texture2D Streamed</em></p>
+<p>Import options shown after setting the importer to Texture2D Streamed</p>
+<p>The compression options (<strong>High Quality</strong>, <strong>HDR Compression</strong>, <strong>Normal Map</strong>, <strong>Channel Pack</strong>) and the roughness options behave the same as in the regular Texture2D importer. One of the ref or ref project settings should be enabled.</p>
+<p>Two options are specific to streaming: <strong>Streaming &gt; Min LOD Override</strong> and <strong>Streaming &gt; Max LOD Override</strong> replace the project-wide LOD limits for this texture only. <strong>Settings</strong> (the default) keeps using the project settings; otherwise, pick an explicit LOD level. Use this for textures that need to be sharper than the project default (a hero asset seen up close) or that never need to be sharp (a large ground texture only seen from far away).</p>
+<p>The same two limits are also exposed on the loaded resource as ref and ref, which can be changed from a script.</p>
+<p>DDS and KTX files currently cannot be imported as streamed textures.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Only 2D textures are streamable. Texture arrays, cubemaps, and 3D textures (<code>class_ResourceImporterLayeredTexture</code>) are not part of the streaming system.</p>
+</div>
+<h2 id="project-settings">Project settings</h2>
+<p>All settings live under <strong>Rendering &gt; Textures &gt; Streaming</strong> and are visible with advanced settings enabled:</p>
+<ul>
+<li>ref (default <code>false</code>): Global feature toggle. Requires a restart when changed.</li>
+<li>ref (default <code>0</code>): The best quality any streamed texture may reach.</li>
+<li>ref (default <code>3</code>): The worst quality a streamed texture may fall back to, and the level textures are first loaded at.</li>
+<li>ref (default <code>false</code>): Enables the video RAM budget setting below.</li>
+<li>ref (default <code>512</code>): The video RAM budget for all streamed textures together, in MB.</li>
+<li>ref (default <code>200</code>): Throttle on mipmap operations. Higher values adapt faster but do more I/O and texture work per frame.</li>
+<li>ref (default <code>5000</code>): Time per LOD level of quality decay for textures that stop being requested.</li>
+</ul>
+<h3 id="the-memory-budget">The memory budget</h3>
+<p>When a memory budget is set and enabled, the streaming system will not simply give every texture the resolution it asked for. If the total exceeds the budget, it starts reducing textures until the total fits, preferring, in order, textures that currently have <em>more</em> resolution than they asked for, textures that have not been requested for the longest, and textures that would free the most memory.</p>
+<p>The budget only covers streamed textures. Render targets, meshes, shadow atlases, and non-streamed textures are not counted, so the budget must be set well below the total VRAM you expect to have available.</p>
+<p>A budget is not required. Without a budget, each texture simply gets what the feedback asks for within its LOD range, which already avoids keeping full-resolution mipmaps around for distant or off-screen surfaces.</p>
+<h2 id="tuning-streaming-in-the-editor">Tuning streaming in the editor</h2>
+<p>When streaming is enabled, the 3D viewport toolbar enables a <code>Textures</code> button. It opens a panel with quality presets (<strong>Very Low</strong> to <strong>Max</strong>), sliders for <strong>Min LOD</strong> and <strong>Max LOD</strong>, and a <strong>Limit Maximum Texture Memory Budget</strong> checkbox with a budget slider.</p>
+<p><em>Image: The Textures panel in the 3D viewport toolbar</em></p>
+<p>The Textures panel in the 3D viewport toolbar.</p>
+<p>Changes are applied immediately as runtime overrides so you can see their effect in the viewport. This provides a good way to find the LOD range and budget your project can live with. Press <code>Save to Project Settings</code> to save the current values to the project settings.</p>
+<h2 id="controlling-streaming-at-runtime">Controlling streaming at runtime</h2>
+<p>The <code>class_TextureStreaming</code> singleton exposes the same options to scripts, which can be used to implement a graphics quality option in your game:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Cap texture quality: no texture is loaded above 1/4 of its resolution.</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>TextureStreaming.min_lod_override <span class="op">=</span> <span class="dv">2</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Never let textures drop below 1/32 resolution.</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>TextureStreaming.max_lod_override <span class="op">=</span> <span class="dv">5</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Limit streamed textures to 256 MB of VRAM.</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>TextureStreaming.memory_budget_mb_override <span class="op">=</span> <span class="dv">256</span></span></code></pre></div>
+<p>These overrides take precedence over the project settings. Setting an LOD override above <code>13</code>, or the budget override to <code>2**32 - 1</code>, clears the override and returns to the project setting.</p>
+<h3 id="hiding-streaming-during-loading-screens">Hiding streaming during loading screens</h3>
+<p>Streaming reacts to what has already been rendered, so right after a scene load or a teleport within a scene, textures are still at low resolution and increase in quality over the next frames. To minimize visual disruptions, you can call ref to complete all pending streaming work immediately, ignoring any throttling. It then emits ref when every texture has reached its target resolution.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode gdscript"><code class="sourceCode gdscript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="bu">_ready</span>() <span class="op">-&gt;</span> void:</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    TextureStreaming.flush_completed.<span class="bu">connect</span>(<span class="co">_on_streaming_flushed</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">finish_level_load</span>() <span class="op">-&gt;</span> void:</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Keep the loading screen visible until textures are resident.</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    TextureStreaming.<span class="fu">flush_texture_streaming</span>()</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">_on_streaming_flushed</span>() <span class="op">-&gt;</span> void:</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    loading_screen.<span class="fu">hide</span>()</span></code></pre></div>
+<h3 id="monitoring-vram-usage">Monitoring VRAM usage</h3>
+<p>ref returns how much VRAM the streamed textures currently take. The same value is available as the <code>video/streaming_texture_mem_used</code> monitor in the editor's <strong>Debugger &gt; Monitors</strong> tab, and through ref with ref.</p>
+<h2 id="custom-shaders">Custom shaders</h2>
+<p>Feedback is generated automatically for spatial shaders that use <code>UV</code>, which covers <code>class_BaseMaterial3D</code> and most custom shaders. The level requested for each pixel is based on how fast <code>UV</code> changes between neighboring pixels.</p>
+<p>Shaders that sample streamed textures some other way (such as a world-space or triplanar projection) produce no feedback; the textures will decay to <strong>Max LOD</strong>. To avoid this, these shaders can write the level they need to <code>STREAMING_LOD</code> in <code>fragment()</code> instead. Once a shader writes <code>STREAMING_LOD</code>, <code>UV</code> is no longer used for its feedback.</p>
+<h3 id="choosing-the-level">Choosing the level</h3>
+<p><code>STREAMING_LOD</code> is the LOD level for a 4096×4096 texture. Smaller textures subtract one level each time their size halves; for example, a value of <code>3.0</code> loads level 2 of a 2048×2048 texture. The value is clamped between <code>-32.0</code> and <code>32.0</code>.</p>
+<p>A material reports one level for all of its streamed textures, so those textures should share the same UV scale. The highest quality level written by any pixel is used, and pixels that do not write <code>STREAMING_LOD</code> are ignored.</p>
+<p>To compute the level from other coordinates the same way the streaming system does for <code>UV</code>, take the screen-space derivatives of those coordinates:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode glsl"><code class="sourceCode glsl"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>shader_type spatial<span class="op">;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">uniform</span> <span class="dt">sampler2D</span> albedo_texture<span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">uniform</span> <span class="dt">float</span> scale <span class="op">=</span> <span class="fl">0.25</span><span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="fu">fragment</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">vec2</span> world_uv <span class="op">=</span> <span class="op">(</span>INV_VIEW_MATRIX <span class="op">*</span> <span class="dt">vec4</span><span class="op">(</span>VERTEX<span class="op">,</span> <span class="fl">1.0</span><span class="op">)).</span><span class="fu">xz</span> <span class="op">*</span> scale<span class="op">;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    ALBEDO <span class="op">=</span> <span class="bu">texture</span><span class="op">(</span>albedo_texture<span class="op">,</span> world_uv<span class="op">).</span><span class="fu">rgb</span><span class="op">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">vec2</span> uv_ddx <span class="op">=</span> <span class="bu">dFdx</span><span class="op">(</span>world_uv<span class="op">);</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">vec2</span> uv_ddy <span class="op">=</span> <span class="bu">dFdy</span><span class="op">(</span>world_uv<span class="op">);</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">float</span> px_sq <span class="op">=</span> <span class="bu">dot</span><span class="op">(</span>uv_ddx<span class="op">,</span> uv_ddx<span class="op">);</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="dt">float</span> py_sq <span class="op">=</span> <span class="bu">dot</span><span class="op">(</span>uv_ddy<span class="op">,</span> uv_ddy<span class="op">);</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Use the shorter axis, limited to 16× anisotropy, like the streaming</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="co">// system does for UV. 0.5 * log2() of a squared length is log2() of the length,</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">// and 12.0 converts it to levels of the 4096×4096 reference texture.</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    STREAMING_LOD <span class="op">=</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="bu">log2</span><span class="op">(</span><span class="bu">max</span><span class="op">(</span><span class="bu">min</span><span class="op">(</span>px_sq<span class="op">,</span> py_sq<span class="op">),</span> <span class="bu">max</span><span class="op">(</span>px_sq<span class="op">,</span> py_sq<span class="op">)</span> <span class="op">/</span> <span class="fl">256.0</span><span class="op">))</span> <span class="op">+</span> <span class="fl">12.0</span><span class="op">;</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>Streaming requires the Forward+ or Mobile renderer. The Compatibility renderer ignores it.</li>
+<li>Feedback comes from 3D (spatial) rendering only. A streamed texture used exclusively in 2D, in the UI, or in a shader that produces no feedback gets no requests, and therefore settles at <strong>Max LOD</strong>. Use the regular Texture2D importer for those textures.</li>
+<li>Depth-only passes (shadow maps, depth prepass) do not contribute feedback.</li>
+<li>Feedback is per material, not per texture, so textures used by the same material with very different UV scales all follow the same decision.</li>
+<li>A texture always reports its full dimensions (ref and ref) even while a lower mipmap is resident, and ref always reads the full-resolution image from disk.</li>
+<li>In shaders, streamed textures only contain the mipmaps currently loaded: <code>textureSize()</code> returns the loaded size, and the level passed to <code>textureLod()</code> counts from the finest loaded mipmap. The return values of both functions will change as the texture LOD level changes.</li>
+<li>Streaming reads from the imported <code>.stex</code> files during gameplay, so it trades VRAM for disk I/O. On storage with high latency (such as mechanical hard drives), expect textures to take longer to sharpen.</li>
+</ul>
+<blockquote>
+<p><strong>See also:</strong> <code>doc_importing_images</code> covers the regular, non-streamed texture import workflow and the compression options in more detail.</p>
+</blockquote>
+
+</main>
+<script>window.SITE_ROOT = "../../../";</script>
+<script src="../../../assets/app.js" defer></script>
+</body>
+</html>

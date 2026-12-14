@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Controller features — Godot 4.7 docs (MD)</title>
+<title>Controller features — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -19,12 +19,21 @@
 <main id="content">
 <h1 id="controller-features">Controller features</h1>
 <p>Godot supports controller-specific features that can further enhance the gameplay experience. This page describes these features, how existing games have used them, and how you can get started with them in Godot.</p>
-<blockquote>
-<p><strong>Warning:</strong> These controller features are currently only supported on Windows, macOS, iOS, and Linux.</p>
-</blockquote>
-<blockquote>
-<p><strong>Warning:</strong> Unless you specifically advertise your game as requiring specific controllers, remember that there is no guarantee that players will have a controller with any given features.</p>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>These controller features are currently only supported on Windows, macOS, iOS, and Linux.</p>
+</div>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>Unless you specifically advertise your game as requiring specific controllers, remember that there is no guarantee that players will have a controller with any given features.</p>
 <p>As a result, we suggest using these features to enhance the gameplay experience for players whose controllers support them, without detracting from those who don't have controllers.</p>
+</div>
+<blockquote>
+<p><strong>See also:</strong> You can test your controller's advanced features in the <a href="https://github.com/godotengine/godot-demo-projects/tree/master/misc/joypads">Joypads demo project</a>.</p>
 </blockquote>
 <h2 id="led-color">LED color</h2>
 <p>Games can use the LED lights on certain controllers to subtly complement the on-screen gameplay by providing some matching visuals in the player's hands. Here are some notable examples:</p>
@@ -98,11 +107,45 @@ func do_blink():
 <li>In <em>Helldivers 2</em>, <em>Horizon Forbidden West</em>, <em>Star Wars: Dark Forces Remaster</em>, and <em>Fortnite</em>, tilting the controller causes the camera to rotate accordingly ("gyro aiming"). <a href="https://www.youtube.com/watch?v=Vlfg9yku2hY">This video by *Daven On The Moon*</a> demonstrates and discusses gyro aiming in more detail.</li>
 <li>In <em>Death Stranding</em>, BB can be soothed by rotating the controller softly.</li>
 </ul>
-<p>The following example rotates an object using a controller's gyroscope sensor. You can also access this example by taking a look at the ref documentation.</p>
+<p>Note that before using the gyroscope's data, we must first <em>calibrate</em> it. This is like how a weighing scale can need calibration to tell it what "zero" is. Like a weighing scale, only a correctly calibrated gyroscope will give an accurate reading. During calibration, the user sets the controller down on a flat surface. The controller then determines what values its gyroscope reports when it is actually not moving at all (its "bias"), and uses this information to make its rotation data more accurate.</p>
+<p>Godot supports two approaches to gyroscope calibration:</p>
+<p><strong>Automatic sensor calibration</strong></p>
+<p>In Godot 4.8 and later, automatic sensor calibration is available and enabled by default. This removes the need for a manual calibration step, where the user would have to lay the controller on a flat surface for manual calibration.</p>
+<p>Automatic calibration is convenient, but it can be less precise than manual calibration, especially with slow or subtle movements. Therefore, disabling automatic calibration is still desirable in some cases. To get the best of both worlds, you can do this:</p>
+<ul>
+<li>Enable automatic calibration when menus are open.</li>
+<li>Disable automatic calibration at all other times, including during regular gameplay, so that it never messes with the player's aim while they're aiming.</li>
+</ul>
+<p>Automatic calibration can be toggled using ref, and you can check whether it's enabled using ref.</p>
+<p>The following example rotates an object using a controller's gyroscope sensor, relying on the default automatic calibration.</p>
 <pre><code>const GYRO_SENSITIVITY = 10.0
 
 func _ready():
-    # In this example we only use the first connected joypad (id 0).
+    # In this example, we only use the first connected joypad (ID 0).
+    if 0 not in Input.get_connected_joypads():
+        return
+
+    if not Input.has_joy_motion_sensors(0):
+        return
+
+    # We must enable the motion sensors before using them.
+    Input.set_joy_motion_sensors_enabled(0, true)
+
+func _process(delta):
+    move_object(delta)
+
+func move_object(delta):
+    var node: Node3D = ... # Put your object here.
+
+    var gyro := Input.get_joy_gyroscope(0)
+    node.rotation.x -= -gyro.y * GYRO_SENSITIVITY * delta  # Use rotation around the Y axis (yaw) here.
+    node.rotation.y += -gyro.x * GYRO_SENSITIVITY * delta  # Use rotation around the X axis (pitch) here.</code></pre>
+<p><strong>Manual sensor calibration</strong></p>
+<p>The following example rotates an object using a controller's gyroscope sensor, with support for manual calibration. You can also access this example by taking a look at the ref documentation.</p>
+<pre><code>const GYRO_SENSITIVITY = 10.0
+
+func _ready():
+    # In this example, we only use the first connected joypad (ID 0).
     if 0 not in Input.get_connected_joypads():
         return
 
@@ -137,13 +180,16 @@ func move_object(delta):
     var gyro := Input.get_joy_gyroscope(0)
     node.rotation.x -= -gyro.y * GYRO_SENSITIVITY * delta  # Use rotation around the Y axis (yaw) here.
     node.rotation.y += -gyro.x * GYRO_SENSITIVITY * delta  # Use rotation around the X axis (pitch) here.</code></pre>
-<p>Note that before using the gyroscope's data, we must first calibrate it by calling ref and ref. That's because modern gyroscopes often need calibration. This is like how a weighing scale can need calibration to tell it what "zero" is. Like a weighing scale, only a correctly calibrated gyroscope will give an accurate reading. During calibration, the user sets the controller down on a flat surface. The controller then determines what values its gyroscope reports when it is actually not moving at all (its "bias"), and uses this information to make its rotation data more accurate.</p>
+<p>Before using the gyroscope's data, we first calibrate it by calling ref and ref.</p>
 <p>See <a href="http://gyrowiki.jibbsmart.com/blog:good-gyro-controls-part-1:the-gyro-is-a-mouse">the article on GyroWiki</a> for information on how to use gyroscope input as a mouse.</p>
 <p>After the controller's gyroscope has been enabled and correctly calibrated, you can read its reported values by using ref.</p>
 <h3 id="accelerometer">Accelerometer</h3>
-<blockquote>
-<p><strong>Warning:</strong> Do not use accelerometer data to find the controller's position in 3D space; the accelerometers in general are not precise enough for this.</p>
-</blockquote>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>Do not use accelerometer data to find the controller's position in 3D space; the accelerometers in general are not precise enough for this.</p>
+</div>
 <p>An <strong>accelerometer</strong> is a type of sensor that detects a controller's acceleration in m/s². For example, it can detect if the player quickly raises their controller, moves it to the side, or shakes it.</p>
 <p>The acceleration that an accelerometer detects includes gravity by default. To get <em>only</em> the acceleration imparted by the user, subtract gravity from the detected acceleration:</p>
 <pre><code>Input.get_joy_accelerometer(device) - Input.get_joy_gravity(device)</code></pre>
@@ -196,6 +242,50 @@ func accelerometer_example():
         detect_accelerometer = false
         await get_tree().create_timer(0.5, false).timeout
         detect_accelerometer = true</code></pre>
+<h2 id="touchpad">Touchpad</h2>
+<p>Games can use the touchpad on certain controllers to provide an additional way to interact with the game. This is mainly used for navigating menus, controlling in-game cursors, or interacting with maps.</p>
+<p>Here are some notable examples of touchpad use in games:</p>
+<ul>
+<li>In <em>Deep Rock Galactic</em>, the touchpad can be swiped in different directions to change weapons/equipment. You can use it to rotate the 3D map as well.</li>
+<li>In <em>Final Fantasy XIV</em>, the touchpad can be used as a mouse pad.</li>
+</ul>
+<p>Touchpads can support multitouch input, with the maximum number of simultaneous touch points varying depending on the controller. Some controllers may also feature multiple touchpads altogether. For example, the DualShock 4, DualSense, and DualSense Edge all support reporting 2 simultaneous touch points, which allows for two-finger pan/pinch gestures to be implemented. The Steam Controller (2026) features two touchpads, but only one finger is reported per touchpad (additional fingers will average out the touch position).</p>
+<p>Pressing the touchpad sends a standard button press event, which is recognized as ref. In games, pressing the touchpad is generally used to open/close a map menu.</p>
+<p>Use the method ref to detect whether touchpad input is supported by the controller. If supported, the reported number will be greater than <code>0</code>.</p>
+<p>To get the position of touchpad presses, use ref with the finger IDs returned by ref. The coordinates are given in normalized space, with <code>(0, 0)</code> representing the top-left corner and <code>(1, 1)</code> representing the bottom-right corner of the touchpad. If an invalid touchpad or finger ID is used, the method returns <code>(-1, -1)</code>. Keep in mind the touchpad generally does not have a square aspect ratio, so make sure to account for this when interpreting touchpad coordinates.</p>
+<p>Some touchpads can also return the pressure applied with each finger using ref. The Steam Controller (2026) supports reporting touchpad pressure, but the DualShock 4, DualSense, and DualSense Edge do not support reporting touchpad pressure (it will always be reported as <code>1.0</code>).</p>
+<p>This example code resizes a sprite according to a two-finger pinching gesture performed on the touchpad:</p>
+<pre><code>@onready var sprite = $Sprite
+
+var last_distance = 0.0
+
+func _process(delta):
+    # We only use joypad 0 in this example and it needs to have at least one touchpad.
+    if 0 not in Input.get_connected_joypads() or Input.get_joy_num_touchpads(0) == 0:
+        return
+
+    # Get the current fingers on the touchpad.
+    var fingers = Input.get_joy_touchpad_fingers(0)
+
+    # If both fingers are on the touchpad, calculate the size difference since the last frame.
+    if 0 in fingers and 1 in fingers:
+        var pos1 = Input.get_joy_touchpad_finger_position(0, 0)
+        var pos2 = Input.get_joy_touchpad_finger_position(0, 1)
+        var distance = pos1.distance_to(pos2)
+        if last_distance != 0.0:
+            var size_multiplier = distance / last_distance
+            sprite.scale *= size_multiplier
+        last_distance = distance
+    else:
+        # Otherwise, don&#39;t check the distance, since we can&#39;t calculate it from no fingers or just one finger.
+        last_distance = 0.0</code></pre>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>On some operating systems, using the touchpad will also automatically move the system mouse cursor, and pressing the touchpad will send a left mouse button click.</p>
+<p>This behavior cannot be controlled by Godot, and may lead to the mouse cursor leaving the game window when playing in windowed mode. This can be countered by setting the mouse mode to ref or ref, so that touchpad presses can't accidentally cause the game window to lose focus.</p>
+</div>
 
 </main>
 <script>window.SITE_ROOT = "../../../";</script>

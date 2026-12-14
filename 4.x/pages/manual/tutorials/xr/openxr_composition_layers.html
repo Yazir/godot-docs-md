@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenXR composition layers — Godot 4.7 docs (MD)</title>
+<title>OpenXR composition layers — Godot 4.8 docs (MD)</title>
 <link rel="stylesheet" href="../../../assets/style.css">
 </head>
 <body>
 <aside id="sidebar">
   <div id="side-head">
     <a id="home" href="../../../index.html">godot-docs-md</a>
-    <div id="meta">Godot 4.7<span id="meta-shas"></span></div>
+    <div id="meta">Godot 4.8<span id="meta-shas"></span></div>
     <input id="search" type="search" placeholder="Search documentation…" autocomplete="off" spellcheck="false">
     <div id="results" hidden></div>
   </div>
@@ -22,17 +22,26 @@
 <p>In XR games you generally want to create user interactions that happen in 3D space and involve users touching objects as if they are touching them in real life.</p>
 <p>Sometimes however creating a more traditional 2D interface is unavoidable. In XR however you can't just add 2D components to your scene. Godot needs depth information to properly position these elements so they appear at a comfortable place for the user. Even with depth information there are headsets with slanted displays that make it impossible for the standard 2D pipeline to correctly render the 2D elements.</p>
 <p>The solution then is to render the UI to a ref and display the result of this using a ref on a 3D mesh. The ref is a suitable option for this.</p>
-<blockquote>
-<p><strong>Note:</strong> See the <a href="https://github.com/godotengine/godot-demo-projects/tree/master/viewport/gui_in_3d">GUI in 3D</a> example project for an example of this approach.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>See the <a href="https://github.com/godotengine/godot-demo-projects/tree/master/viewport/gui_in_3d">GUI in 3D</a> example project for an example of this approach.</p>
+</div>
 <p>The problem with displaying the viewport in this way is that the rendered result is sampled for lens distortion by the XR runtime and the resulting quality loss can make UI text hard to read.</p>
 <p>OpenXR offers a solution to this problem through composition layers. With composition layers it is possible for the contents of a viewport to be projected on a surface after lens distortion resulting in a much higher quality end result.</p>
-<blockquote>
-<p><strong>Note:</strong> As not all XR runtimes support all composition layer types, Godot implements a fallback solution where we render the viewport as part of the normal scene but with the aforementioned quality limitations.</p>
-</blockquote>
-<blockquote>
-<p><strong>Warning:</strong> When the composition layer is supported, it is the XR runtime that presents the subviewport. This means the UI is only visible in the headset, it will not be accessible by Godot and will thus not be shown when you have a spectator view on the desktop.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>As not all XR runtimes support all composition layer types, Godot implements a fallback solution where we render the viewport as part of the normal scene but with the aforementioned quality limitations.</p>
+</div>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>When the composition layer is supported, it is the XR runtime that presents the subviewport. This means the UI is only visible in the headset, it will not be accessible by Godot and will thus not be shown when you have a spectator view on the desktop.</p>
+</div>
 <p>There are currently 3 nodes that expose this functionality:</p>
 <ul>
 <li>ref shows the contents of the SubViewport on the inside of a cylinder (or "slice" of a cylinder).</li>
@@ -42,16 +51,22 @@
 <h2 id="setting-up-the-subviewport">Setting up the SubViewport</h2>
 <p>The first step is adding a SubViewport for our 2D UI, this doesn't require any specific steps. For our example we do mark the viewport as transparent.</p>
 <p>You can now create the 2D UI by adding child nodes to the SubViewport as you normally would. It is advisable to save the 2D UI in a subscene, this makes it easier to do your layout.</p>
-<blockquote>
-<p><strong>Warning:</strong> The update mode "When Visible" will not work as Godot can't determine whether the viewport is visible to the user. When assigning our viewport to a composition layer Godot will automatically adjust this.</p>
-</blockquote>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>The update mode "When Visible" will not work as Godot can't determine whether the viewport is visible to the user. When assigning our viewport to a composition layer Godot will automatically adjust this.</p>
+</div>
 <h2 id="adding-a-composition-layer">Adding a composition layer</h2>
 <p>The second step is adding our composition layer. We can add the correct composition layer node as a child node of our ref node. This is very important as the XR runtime positions everything in relation to our origin.</p>
 <p>We want to position the composition layer so it is at eye height and roughly 1 to 1.5 meters away from the player.</p>
 <p>We now assign the SubViewport to the <code>Layer Viewport</code> property and enable Alpha Blend.</p>
-<blockquote>
-<p><strong>Note:</strong> As the player can walk away from the origin point, you will want to reposition the composition layer when the player recenters the view. Using the reference space <code>Local Floor</code> will apply this logic automatically.</p>
-</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>As the player can walk away from the origin point, you will want to reposition the composition layer when the player recenters the view. Using the reference space <code>Local Floor</code> will apply this logic automatically.</p>
+</div>
 <h2 id="making-the-interface-work">Making the interface work</h2>
 <p>So far we're only displaying our UI, to make it work we need to add some code. For this example we're going to keep things simple and make one of the controllers work as a pointer. We'll then simulate mouse actions with this pointer.</p>
 <p>This code also requires a <code>MeshInstance3D</code> node called <code>Pointer</code> to be added as a child to our <code>OpenXRCompositionLayerQuad</code> node. We configure a <code>SphereMesh</code> with a radius <code>0.01</code> meters. We'll be using this as a helper to visualize where the user is pointing.</p>
